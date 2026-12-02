@@ -14,7 +14,9 @@ bukan model LOD, karena itulah data 3D yang tersedia.
 | Model Gedung Rektorat 3D, tiga ragam gambar | jalan |
 | Profil FT-SPK dan kartu enam departemen | jalan |
 | Galeri foto kegiatan dan gedung FT-SPK | jalan, foto masih pinjam dari laman ITS |
-| Tema putih-biru ITS di semua halaman | jalan |
+| Halaman depan gelap "observatorium", peta tetap terang | jalan |
+| Lambang ITS dan Teknik Geomatika sebagai model 3D | jalan |
+| Basemap satelit sebagai bawaan peta | jalan |
 | Peta 3D terang, panel kontrol kanan | jalan |
 | Gaussian splatting (SOG) di atas peta | jalan |
 | Kualitas penuh (2.253.073 splat), selalu, tanpa pilihan | jalan |
@@ -63,8 +65,9 @@ models/             model glTF, kalau nanti ada LOD 2 dan 3
 
 | File | Tanggung jawab |
 | --- | --- |
-| `js/beranda.js` | halaman depan: pita lekat, garis laju, paralaks, sorot kursor, penyingkapan, angka, penyalaan dua model |
-| `js/logo3d.js` | logo ITS 3D, dibangun dari persamaan, pakai three.js |
+| `js/beranda.js` | halaman depan: pita lekat, paralaks, penyingkapan, angka, penyalaan tiga model |
+| `js/logo3d.js` | lambang ITS 3D, dibangun dari persamaan, pakai three.js |
+| `js/logo-geomatika.js` | lambang Teknik Geomatika 3D: bola bergaris lintang-bujur dan busur oranye |
 | `js/hero3d.js` | Gedung Rektorat ITS 3D, tiga ragam gambar, pakai three.js |
 | `js/main.js` | entry point aplikasi peta, merangkai semua modul |
 | `js/config.js` | semua konstanta yang perlu disesuaikan |
@@ -95,27 +98,94 @@ Pakai Apache, bukan Live Server, untuk file splat. `.htaccess` sudah
 mengatur MIME type `.sog` dan proxy `/geoserver`. Live Server
 menyajikan `.sog` dengan MIME yang salah.
 
-## Tema
+## Tema: dua tema, satu proyek
 
-Birunya `#0067AE`, diambil langsung dari piksel logo ITS di
-`Perlogoan/`, bukan ditebak. Semua warna dan huruf ada di
-`css/tema.css`; jangan menulis hex di berkas CSS lain.
+Proyek ini punya **dua** tampilan, dan itu disengaja.
 
-Aturan tampilannya: halaman meniru lembar peta. Latarnya graticule biru
-samar, dan setiap pemisah adalah garis tipis biru, bukan kotak
-berbayang. Kedalaman datang dari model 3D, bukan dari bayangan.
+`peta.html` tetap terang. Ia alat kerja: panel kontrol, daftar layer,
+angka koordinat, di atas citra satelit. Di layar terang, antarmuka
+semacam itu paling mudah dibaca berjam-jam.
+
+`index.html` gelap — "observatorium". Awan titik, garis meridian, dan
+lapisan bencana semuanya berupa cahaya yang dipancarkan; di atas putih
+semuanya pucat, di atas hitam semuanya terbaca seperti instrumen.
+Halaman depan tugasnya satu: membuat orang percaya kembaran ini
+sungguhan, lalu memasukkannya ke peta.
+
+Karena itu `css/beranda.css` **tidak** menyentuh `css/tema.css`. Tema
+itu dipakai bersama halaman peta, dan menggelapkannya akan menjatuhkan
+peta. Semua token gelap hanya berlaku di dalam `body.gelap`.
 
 | Peran | Huruf | Alasan |
 | --- | --- | --- |
-| Judul | Newsreader | serif jurnal, nada akademik |
+| Judul halaman peta | Newsreader | serif jurnal, nada akademik |
+| Judul halaman depan | Space Grotesk | geometris dan teknis; di ukuran besar dengan tracking rapat, ia memahat alih-alih sekadar menyampaikan |
 | Isi dan antarmuka | Plus Jakarta Sans | rancangan Tokotype, proyek Indonesia |
 | Angka | JetBrains Mono | hanya untuk angka sungguhan: koordinat, jumlah splat |
 
-### Dua model 3D
+### Halaman depan: apa yang dipinjam, apa yang tidak
 
-Keduanya dibangun dari persamaan, bukan dari berkas glTF, jadi tidak ada
-aset yang perlu diunduh dan halaman depan tetap ringan. Kemulusannya
+Susunannya mengambil struktur dari sebuah sistem desain bernama
+"Stargazer's dark observatory" — latar nyaris hitam, satu aksen jenuh,
+satu percik hangat, tipografi raksasa berbobot ringan dengan tracking
+negatif, dan **tanpa kartu sama sekali**: tidak ada kotak berbingkai,
+berbayang, atau berlatar. Semua hierarki datang dari ukuran, warna, dan
+ruang kosong.
+
+Yang **tidak** dipinjam adalah warnanya. Acuan itu memakai ungu dan
+kuning; di sini aksen jenuhnya biru ITS `#0067AE` dan percik hangatnya
+emas ITS `#FFCB05` — ketegangan sejuk-hangat yang sama, tapi dengan
+lambang milik sendiri. Satu penyesuaian wajib: biru resmi itu kurang
+terang untuk teks di atas latar nyaris hitam, jadi tulisan dan garis
+memakai `#38A0EC` yang dinaikkan, sementara warna resminya tetap dipakai
+untuk bidang dan cahaya.
+
+Dua hal lain yang sengaja menyimpang dari acuannya:
+
+- **Latarnya bukan hitam murni** melainkan `#05070B`. Hero di sini
+  sebuah kanvas WebGL beralfa; di atas hitam murni, tepi antialias
+  kanvasnya meninggalkan garis yang terlihat.
+- **Gradasi dipakai, padahal acuannya melarang.** Larangannya berlaku
+  untuk komponen antarmuka, dan itu tetap dipatuhi: tombol, label, dan
+  pemisah semuanya rata. Yang bergradasi hanya foto dan cahaya latar —
+  dan di situ gradasi justru menjadi alat utamanya.
+
+### Departemen: baris, bukan kartu
+
+Enam kartu sejajar memakan tinggi halaman dua kali lipat dan memaksa
+tiap keterangan dipotong. Sekarang satu departemen = satu baris: gambar
+di satu sisi, tulisan di sisi lain, berselang-seling kiri-kanan, dan di
+antaranya gradasi yang melarutkan tepi foto ke dalam latar sehingga
+gambar tampak muncul dari kegelapan alih-alih ditempel di atasnya.
+
+Di bawah 760 px, selang-selingnya dimatikan dan gambar selalu di atas.
+Di satu kolom, urutan berselang-seling tidak punya arti lagi dan hanya
+membuat urutan baca tidak terduga.
+
+### Tiga model 3D
+
+Ketiganya dibangun dari persamaan, bukan dari berkas glTF, jadi tidak
+ada aset yang perlu diunduh dan halaman depan tetap ringan. Kemulusannya
 tinggal diatur lewat jumlah ruas lengkung dan ruas bevel.
+
+Ketiganya tidak pernah terlihat bersamaan, dan masing-masing berhenti
+menggambar begitu keluar layar. Di bawah 760 px hanya hero yang
+dinyalakan — awan titik justru ragam paling murah dari ketiganya: tidak
+ada bahan, tidak ada cahaya yang dihitung ulang, cuma titik.
+
+**Lambang Teknik Geomatika** (`js/logo-geomatika.js`): busur oranye
+melingkari bola bumi bergaris lintang dan bujur. Garisnya benda
+sungguhan — cincin tipis yang dipasang pada lintang dan bujur tertentu,
+dengan jari-jari dilebihkan 0,004 dari jari-jari bola supaya duduk di
+atas permukaan, bukan separuh tenggelam. Dengan begitu garisnya punya
+tebal yang terbaca waktu lambang diputar, dan tidak pernah buram
+seberapa pun dekat kameranya.
+
+Di logo datarnya, bolanya digambar dua warna: biru tua di atas, biru
+muda di bawah. Itu bukan dua benda, melainkan cara gambar datar
+menyatakan sisi terang dan sisi teduh. Begitu jadi bola sungguhan,
+pembagian itu tidak digambar lagi — pencahayaan adegannya menghasilkan
+sendiri, dan hasilnya tetap benar dari sudut mana pun.
 
 **Logo ITS** (`js/logo3d.js`) di hero: roda gigi delapan gigi yang
 dibelah vertikal jadi dua warna, teratai berbentuk cawan, dan tugu

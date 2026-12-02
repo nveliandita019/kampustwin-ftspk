@@ -44,7 +44,14 @@ const BASEMAP = {
   },
 };
 
-export const BASEMAP_AWAL = 'terang';
+/*
+ * Satelit jadi bawaan. Yang dibuka orang di halaman ini adalah kembaran
+ * kampus yang sesungguhnya, dan splat berwarna duduk jauh lebih masuk
+ * akal di atas citra udara daripada di atas kanvas abu-abu — tepinya
+ * menyambung ke atap dan pohon yang sama di sekelilingnya, bukan
+ * mengambang di atas peta jalan.
+ */
+export const BASEMAP_AWAL = 'satelit';
 
 /**
  * Piksel backbuffer per piksel CSS.

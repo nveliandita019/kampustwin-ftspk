@@ -348,7 +348,7 @@ function graticuleTanah(ukuran = 112, bagi = 16, potong = 14) {
  * @param {HTMLCanvasElement} kanvas
  * @returns {{setRagam: Function, hancurkan: Function} | null} null kalau WebGL mati.
  */
-export function buatAdegan(kanvas) {
+export function buatAdegan(kanvas, { ragamAwal = 'padat' } = {}) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true });
@@ -570,7 +570,7 @@ export function buatAdegan(kanvas) {
   /* ------------------------------------------------------------ keadaan -- */
 
   const RAGAM = { padat: 0, blok: 1, titik: 2 };
-  let ragam = 'padat';
+  let ragam = RAGAM[ragamAwal] === undefined ? 'padat' : ragamAwal;
   /* Bobot tiap ragam, selalu menuju target. Perpindahan = silang pudar. */
   const bobot = [0, 0, 1];
   const target = [0, 0, 1];
@@ -684,9 +684,13 @@ export function buatAdegan(kanvas) {
       for (let i = 0; i < a.length; i++) a[i] = awal[i] + (tujuan[i] - awal[i]) * t;
       posTitik.needsUpdate = true;
 
-      /* Ragam padat baru menyusul setelah titik hampir sampai. */
-      if (masuk > 0.52) {
-        target[RAGAM.padat] = 1;
+      /*
+       * Titik merapat dulu, baru ragam yang diminta menyusul. Kalau yang
+       * diminta memang titik, tidak ada yang perlu disilang-pudarkan:
+       * awan titiknya sudah di tempatnya dan dibiarkan begitu.
+       */
+      if (masuk > 0.52 && ragam !== 'titik') {
+        target[RAGAM[ragam]] = 1;
         target[RAGAM.titik] = 0;
       }
     }

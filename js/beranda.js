@@ -1,37 +1,34 @@
 /**
- * Halaman depan KampusTwin FTSPK.
+ * Halaman depan Digital Twin FTSPK.
  *
- * Isinya: pita atas yang menempel saat digulir, garis laju di tepi atas,
- * geser paralaks pada foto, sorot yang mengikuti kursor di kartu
- * departemen, penyingkapan isi saat masuk layar, angka yang dihitung naik
- * sekali, dan dua model 3D — logo ITS di hero, massa rektorat di bagian
- * tampilan.
+ * Isinya: pita atas yang menempel saat digulir, geser paralaks pada foto,
+ * penyingkapan isi saat masuk layar, angka yang dihitung naik sekali, dan
+ * tiga model 3D — massa rektorat sebagai awan titik di hero, lambang ITS
+ * dan lambang Teknik Geomatika di bagian bawah.
  *
  * Soal prefers-reduced-motion: gerakannya sengaja tidak dimatikan dari
  * sini. Windows mengirim sinyal itu begitu "Show animations" dipadamkan,
  * dan halaman ini tetap harus hidup di laptop tersebut. Yang dikurangi
- * hanya jarak dan lamanya, dan itu diurus css/beranda.css. Satu-satunya
- * yang tetap diperiksa di sini adalah lebar layar, supaya ponsel tidak
- * menyalakan dua konteks WebGL sekaligus.
+ * hanya jarak dan lamanya, dan itu diurus css/beranda.css. Dua hal yang
+ * benar-benar diputuskan di sini: paralaks, yang terikat gulir dan tidak
+ * punya "versi pendek", dan jumlah konteks WebGL di layar sempit.
  */
 
 import { buatLogo } from './logo3d.js';
+import { buatLogoGeomatika } from './logo-geomatika.js';
 import { buatAdegan } from './hero3d.js';
 
 /* ------------------------------------------------- satu penanganan gulir -- */
 
 /*
- * Pita lekat, garis laju di tepi atas, dan geser paralaks sama-sama
- * bergantung pada posisi gulir, jadi ketiganya dihitung sekali per bingkai
- * dari satu pendengar saja. Dua pendengar scroll yang masing-masing
- * membaca tata letak akan memaksa peramban menghitung ulang dua kali.
+ * Pita lekat dan geser paralaks sama-sama bergantung pada posisi gulir,
+ * jadi keduanya dihitung sekali per bingkai dari satu pendengar saja. Dua
+ * pendengar scroll yang masing-masing membaca tata letak akan memaksa
+ * peramban menghitung ulang dua kali.
  */
 
 const pita = document.querySelector('#pita');
-const laju = document.querySelector('#laju');
 
-/* Paralaks terikat gulir, jadi tidak punya "versi pendek" seperti transisi
-   lain di halaman ini: kalau sistem minta gerak dikurangi, ini dimatikan. */
 const hematGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const berparalaks = hematGerak
   ? []
@@ -45,11 +42,6 @@ function perbarui() {
   const tinggiLayar = window.innerHeight;
 
   pita.classList.toggle('is-lekat', y > 24);
-
-  if (laju) {
-    const habis = document.documentElement.scrollHeight - tinggiLayar;
-    laju.style.setProperty('--laju', habis > 0 ? String(Math.min(1, y / habis)) : '0');
-  }
 
   for (const el of berparalaks) {
     const kotak = el.getBoundingClientRect();
@@ -71,30 +63,16 @@ perbarui();
 window.addEventListener('scroll', mintaPerbarui, { passive: true });
 window.addEventListener('resize', mintaPerbarui, { passive: true });
 
-/* ----------------------------------------------- sorot mengikuti kursor -- */
-
-/*
- * Kartu departemen menyala di tempat kursornya berada. Yang dikirim ke CSS
- * cuma dua angka; gradasinya sendiri ditulis di css/beranda.css, jadi
- * warnanya tetap satu pintu.
- */
-for (const kartu of document.querySelectorAll('[data-sorot]')) {
-  kartu.addEventListener('pointermove', (e) => {
-    const kotak = kartu.getBoundingClientRect();
-    kartu.style.setProperty('--mx', `${e.clientX - kotak.left}px`);
-    kartu.style.setProperty('--my', `${e.clientY - kotak.top}px`);
-  }, { passive: true });
-}
-
 /* --------------------------------------------------------- penyingkapan -- */
 
-/* Blok yang bersebelahan disingkap bertahap, bukan serempak. */
+/* Blok yang bersebelahan disingkap bertahap, bukan serempak. Tundanya
+   dibatasi di lima: lebih dari itu, yang terakhir terasa tertinggal. */
 const pengamatMuncul = new IntersectionObserver((entri) => {
   for (const e of entri) {
     if (!e.isIntersecting) continue;
     const el = e.target;
     const urut = [...el.parentElement.children].indexOf(el);
-    el.style.setProperty('--tunda', `${Math.min(urut, 5) * 80}ms`);
+    el.style.setProperty('--tunda', `${Math.min(urut, 5) * 70}ms`);
     el.classList.add('is-muncul');
     pengamatMuncul.unobserve(el);
   }
@@ -109,7 +87,7 @@ for (const el of document.querySelectorAll('[data-muncul]')) {
 const format = new Intl.NumberFormat('id-ID');
 
 function hitungNaik(el, akhir) {
-  const lama = 1400;
+  const lama = hematGerak ? 450 : 1600;
   const awal = performance.now();
 
   function langkah(t) {
@@ -156,8 +134,9 @@ if (bagian.length) {
 /* ------------------------------------------------------------- model 3D -- */
 
 /**
- * Hentikan gelung gambar begitu kanvasnya keluar layar. Dua konteks WebGL
- * di satu halaman tidak perlu sama-sama menggambar terus-menerus.
+ * Hentikan gelung gambar begitu kanvasnya keluar layar. Tiga konteks
+ * WebGL di satu halaman tidak perlu sama-sama menggambar terus-menerus,
+ * dan ketiganya memang tidak pernah terlihat bersamaan.
  */
 function jedaSaatLuarLayar(kanvas, adegan) {
   if (!adegan?.jeda) return;
@@ -177,58 +156,68 @@ function tandaiGagal(kanvas, gagal, tombol = []) {
   for (const b of tombol) b.disabled = true;
 }
 
-/* -- logo ITS di hero --------------------------------------------------- */
+/* -- awan titik rektorat di hero ---------------------------------------- */
 
-const kanvasLogo = document.querySelector('#logo-3d');
-const logo = kanvasLogo ? buatLogo(kanvasLogo) : null;
-
-if (kanvasLogo && !logo) {
-  tandaiGagal(kanvasLogo, document.querySelector('#logo-gagal'));
-} else {
-  jedaSaatLuarLayar(kanvasLogo, logo);
-}
-
-/* -- massa rektorat di bagian tampilan ---------------------------------- */
-
+/*
+ * Ini satu-satunya model yang dinyalakan di layar sempit. Ia hero-nya,
+ * dan awan titik justru bagian paling murah dari tiga ragam itu: tidak
+ * ada bahan, tidak ada cahaya yang dihitung ulang, cuma titik.
+ */
 const kanvasMassa = document.querySelector('#hero-3d');
 const tombolRagam = [...document.querySelectorAll('.ragam button')];
 
-/*
- * Di layar sempit cukup satu model 3D. Yang kedua diganti keterangan,
- * supaya ponsel tidak menyalakan dua konteks WebGL sekaligus.
- */
-const layarSempit = window.matchMedia('(max-width: 700px)').matches;
+const massa = kanvasMassa ? buatAdegan(kanvasMassa, { ragamAwal: 'titik' }) : null;
 
-let massa = null;
-if (kanvasMassa && !layarSempit) {
-  /* Baru dinyalakan ketika hampir masuk layar. */
+if (kanvasMassa && !massa) {
+  tandaiGagal(kanvasMassa, document.querySelector('#panggung-gagal'), tombolRagam);
+} else if (massa) {
+  jedaSaatLuarLayar(kanvasMassa, massa);
+
+  for (const b of tombolRagam) {
+    b.addEventListener('click', () => {
+      for (const lain of tombolRagam) {
+        lain.setAttribute('aria-pressed', String(lain === b));
+      }
+      massa.setRagam(b.dataset.ragam);
+    });
+  }
+}
+
+/* -- dua lambang di bawah ------------------------------------------------ */
+
+/*
+ * Di layar sempit kedua lambang diganti gambar datarnya yang sudah ada di
+ * kaki halaman: tiga konteks WebGL sekaligus terlalu berat untuk ponsel,
+ * dan keterangan di bawahnya sudah menjelaskan apa yang dilihat.
+ */
+const layarSempit = window.matchMedia('(max-width: 760px)').matches;
+
+/** Nyalakan satu lambang begitu hampir masuk layar. */
+function pasangLambang(selKanvas, selGagal, buat) {
+  const kanvas = document.querySelector(selKanvas);
+  if (!kanvas) return;
+
+  if (layarSempit) {
+    kanvas.closest('figure')?.setAttribute('hidden', '');
+    return;
+  }
+
   const pemicu = new IntersectionObserver((entri) => {
     for (const e of entri) {
       if (!e.isIntersecting) continue;
       pemicu.disconnect();
 
-      massa = buatAdegan(kanvasMassa);
-      if (!massa) {
-        tandaiGagal(kanvasMassa, document.querySelector('#panggung-gagal'), tombolRagam);
+      const adegan = buat(kanvas);
+      if (!adegan) {
+        tandaiGagal(kanvas, document.querySelector(selGagal));
         return;
       }
-
-      jedaSaatLuarLayar(kanvasMassa, massa);
-
-      for (const b of tombolRagam) {
-        b.addEventListener('click', () => {
-          for (const lain of tombolRagam) {
-            lain.setAttribute('aria-pressed', String(lain === b));
-          }
-          massa.setRagam(b.dataset.ragam);
-        });
-      }
+      jedaSaatLuarLayar(kanvas, adegan);
     }
   }, { rootMargin: '300px' });
 
-  pemicu.observe(kanvasMassa);
-} else if (kanvasMassa) {
-  /* Bukan kegagalan, jadi jangan pasang keterangan WebGL mati: cukup
-     lepas panggungnya, teks bagiannya sudah berdiri sendiri. */
-  document.querySelector('.panggung')?.setAttribute('hidden', '');
+  pemicu.observe(kanvas);
 }
+
+pasangLambang('#logo-3d', '#logo-gagal', buatLogo);
+pasangLambang('#geomatika-3d', '#geomatika-gagal', buatLogoGeomatika);

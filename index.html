@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KampusTwin FTSPK — digital twin FTSPK ITS</title>
-  <meta name="description" content="Digital twin Fakultas Teknik Sipil, Perencanaan, dan Kebumian ITS. Enam departemen, satu kampus di Sukolilo, dipetakan tiga dimensi dan bisa dibuka langsung dari peramban.">
+  <title>Digital Twin FTSPK — kembaran digital FT-SPK ITS</title>
+  <meta name="description" content="Kembaran digital Fakultas Teknik Sipil, Perencanaan, dan Kebumian ITS. Kampus Sukolilo dipetakan dari udara jadi 2,25 juta titik, dibuka langsung dari peramban, dan disiapkan untuk pemodelan bencana.">
   <link rel="icon" href="Perlogoan/logo-its-biru-transparan.png">
 
+  <meta name="theme-color" content="#05070b">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="css/tema.css">
   <link rel="stylesheet" href="css/beranda.css">
@@ -22,211 +23,62 @@
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.178.0/+esm" } }
   </script>
 </head>
-<body>
+<body class="gelap">
 
-<div class="graticule" aria-hidden="true"></div>
-<div class="laju" id="laju" aria-hidden="true"></div>
+<div class="kisi" aria-hidden="true"></div>
+<div class="pendar" aria-hidden="true"></div>
 
 <header class="pita" id="pita">
   <a class="pita__merek" href="#atas">
     <img src="Perlogoan/logo-its-biru-transparan.png" alt="" width="96" height="62">
-    <span>KampusTwin <b>FTSPK</b></span>
+    <span>Digital Twin <b>FTSPK</b></span>
   </a>
   <nav class="pita__nav" aria-label="Bagian halaman">
-    <a href="#fakultas">Fakultas</a>
-    <a href="#departemen">Departemen</a>
     <a href="#kampus">Kampus</a>
+    <a href="#departemen">Departemen</a>
+    <a href="#simulasi">Simulasi</a>
   </nav>
-  <a class="tombol tombol--isi pita__aksi" href="peta.html">Buka peta 3D</a>
+  <a class="tombol tombol--isi" href="peta.html">Buka peta 3D</a>
 </header>
 
 <main id="atas">
 
   <!-- ========================================================= hero == -->
   <section class="hero">
-    <div class="hero__cahaya" aria-hidden="true"></div>
-
     <div class="hero__teks">
-      <h1 class="hero__judul">
-        <span class="baris"><span>Enam departemen,</span></span>
-        <span class="baris"><span>satu kampus,</span></span>
-        <span class="baris"><span>tiga dimensi.</span></span>
+      <p class="label">Fakultas Teknik Sipil, Perencanaan, dan Kebumian ITS</p>
+
+      <h1 class="hero__judul tampil">
+        <span class="baris"><span>Digital</span></span>
+        <span class="baris"><span>Twin</span></span>
+        <span class="baris"><span><em>FTSPK</em></span></span>
       </h1>
 
       <p class="hero__sub">
-        Fakultas Teknik Sipil, Perencanaan, dan Kebumian ITS — dipetakan
-        utuh di Sukolilo, dan bisa diputar langsung dari peramban.
+        Kampus Sukolilo dipotret dari udara, lalu dibangun ulang jadi
+        2,25 juta titik yang bisa diputar langsung di peramban. Bukan
+        gambar kampus — ukurannya sendiri.
       </p>
 
       <div class="hero__aksi">
         <a class="tombol tombol--isi tombol--besar" href="peta.html">Buka peta 3D</a>
-        <a class="tombol tombol--garis tombol--besar" href="#fakultas">Kenali fakultasnya</a>
+        <a class="tombol tombol--garis tombol--besar" href="#simulasi">Untuk apa ini dibuat</a>
       </div>
 
       <dl class="hero__angka">
+        <div>
+          <dt>Titik gaussian</dt>
+          <dd class="angka" data-hitung="2253073">0</dd>
+        </div>
         <div>
           <dt>Departemen</dt>
           <dd class="angka" data-hitung="6">0</dd>
         </div>
         <div>
-          <dt>Program studi</dt>
-          <dd class="angka" data-hitung="15">0</dd>
-        </div>
-        <div>
-          <dt>Akreditasi departemen</dt>
+          <dt>Akreditasi</dt>
           <dd class="angka angka--kata">Unggul</dd>
         </div>
       </dl>
-    </div>
-
-    <figure class="medali">
-      <div class="medali__panggung">
-        <canvas id="logo-3d"></canvas>
-        <p class="panggung__gagal" id="logo-gagal" hidden>
-          Peramban ini tidak menyalakan WebGL, jadi lambang 3D-nya tidak
-          bisa digambar.
-        </p>
-      </div>
-    </figure>
-  </section>
-
-  <!-- ====================================================== fakultas == -->
-  <section class="bagian bagian--kembar" id="fakultas">
-    <div class="bagian__teks">
-      <h2>Fakultas yang mengurus ruang, tanah, dan air</h2>
-      <p>
-        FT-SPK lahir dari penataan fakultas di ITS pada 2020. Enam
-        departemen di dalamnya berbagi satu pertanyaan yang sama: bagaimana
-        manusia menempati bumi dengan layak — dari pondasi gedung, tata guna
-        lahan, mutu air, sampai apa yang tersimpan di bawah permukaan.
-      </p>
-      <p>
-        Seluruh departemennya terakreditasi Unggul, enam program studinya
-        sudah terakreditasi internasional, dan kampusnya ada di Sukolilo,
-        Surabaya. Kampus itulah yang dipetakan di sini.
-      </p>
-      <a class="tombol tombol--garis" href="#departemen">Lihat keenamnya</a>
-    </div>
-
-    <figure class="sorot" data-parallax="14">
-      <img src="gambar/gedung-pwk.jpg"
-           alt="Gedung Departemen Perencanaan Wilayah dan Kota di kampus ITS Sukolilo"
-           width="1024" height="768" loading="lazy" decoding="async">
-      <figcaption>
-        <b>Sukolilo, Surabaya</b>
-        <span>Gedung departemen di lingkungan FT-SPK</span>
-      </figcaption>
-    </figure>
-  </section>
-
-  <!-- ==================================================== departemen == -->
-  <section class="bagian" id="departemen">
-    <h2>Enam departemen</h2>
-    <p class="bagian__intro">
-      Enam program sarjana dan sembilan program pascasarjana bernaung di
-      bawahnya. Arahkan kursor ke salah satu kartu untuk melihatnya menyala.
-    </p>
-
-    <ul class="dep">
-      <li class="dep__kartu" data-sorot data-muncul style="--rona: 214">
-        <span class="dep__kode">01</span>
-        <h3>Teknik Sipil</h3>
-        <p>Struktur, jembatan, dan jalan — yang menahan beban kota setiap hari.</p>
-      </li>
-      <li class="dep__kartu" data-sorot data-muncul style="--rona: 206">
-        <span class="dep__kode">02</span>
-        <h3>Arsitektur</h3>
-        <p>Bentuk ruang dan cara orang benar-benar memakainya.</p>
-      </li>
-      <li class="dep__kartu" data-sorot data-muncul style="--rona: 198">
-        <span class="dep__kode">03</span>
-        <h3>Teknik Lingkungan</h3>
-        <p>Air bersih, pengelolaan limbah, dan udara yang layak dihirup.</p>
-      </li>
-      <li class="dep__kartu" data-sorot data-muncul style="--rona: 222">
-        <span class="dep__kode">04</span>
-        <h3>Perencanaan Wilayah dan Kota</h3>
-        <p>Menata guna lahan dan menentukan ke mana sebuah kota tumbuh.</p>
-      </li>
-      <li class="dep__kartu dep__kartu--kami" data-sorot data-muncul style="--rona: 210">
-        <span class="dep__kode">05</span>
-        <h3>Teknik Geomatika</h3>
-        <p>Mengukur bumi: survei, penginderaan jauh, dan peta. Proyek ini lahir di sini.</p>
-      </li>
-      <li class="dep__kartu" data-sorot data-muncul style="--rona: 202">
-        <span class="dep__kode">06</span>
-        <h3>Teknik Geofisika</h3>
-        <p>Membaca apa yang tersimpan di bawah permukaan tanah.</p>
-      </li>
-    </ul>
-  </section>
-
-  <!-- ======================================================= galeri == -->
-  <section class="galeri" id="kampus" aria-labelledby="galeri-judul">
-    <h2 class="galeri__judul" id="galeri-judul">Yang dikerjakan di sini</h2>
-
-    <figure class="bingkai bingkai--tinggi" data-muncul data-parallax="10">
-      <img src="gambar/total-station.jpg"
-           alt="Total station berdiri di atas tripod di halaman kampus ITS"
-           width="1024" height="682" loading="lazy" decoding="async">
-      <figcaption>
-        <b>Mengukur</b>
-        <span>Total station di halaman Teknik Geomatika</span>
-      </figcaption>
-    </figure>
-
-    <figure class="bingkai bingkai--lebar" data-muncul>
-      <img src="gambar/lapangan-geofisika.jpg"
-           alt="Mahasiswa melakukan pengukuran lapangan di kaki gunung berapi"
-           width="1024" height="463" loading="lazy" decoding="async">
-      <figcaption>
-        <b>Turun ke lapangan</b>
-        <span>Kerja lapangan Teknik Geofisika</span>
-      </figcaption>
-    </figure>
-
-    <figure class="bingkai" data-muncul>
-      <img src="gambar/laboratorium.jpg"
-           alt="Ruang laboratorium dengan deretan meja kerja dan peralatan uji"
-           width="1024" height="496" loading="lazy" decoding="async">
-      <figcaption>
-        <b>Menguji</b>
-        <span>Laboratorium Teknik Lingkungan</span>
-      </figcaption>
-    </figure>
-
-    <figure class="bingkai bingkai--pita" data-muncul data-parallax="8">
-      <img src="gambar/perpustakaan.jpg"
-           alt="Gedung Perpustakaan ITS pada malam hari dengan jendela yang menyala"
-           width="1920" height="960" loading="lazy" decoding="async">
-      <figcaption>
-        <b>Perpustakaan ITS</b>
-        <span>Kampus Sukolilo, malam hari</span>
-      </figcaption>
-    </figure>
-
-    <figure class="bingkai" data-muncul>
-      <img src="gambar/halaman-kampus.jpg"
-           alt="Halaman dalam gedung kampus ITS dilihat dari lantai atas"
-           width="1024" height="488" loading="lazy" decoding="async">
-      <figcaption>
-        <b>Halaman dalam</b>
-        <span>Ruang terbuka antargedung</span>
-      </figcaption>
-    </figure>
-  </section>
-
-  <!-- ===================================================== tampilan == -->
-  <section class="bagian bagian--kembar" id="tampilan">
-    <div class="bagian__teks">
-      <h2>Tiga cara melihat kampus yang sama</h2>
-      <p>
-        Gedung bisa ditampilkan padat seperti aslinya, sebagai blok polos
-        untuk membaca massa dan ketinggian, atau sebagai titik ukur ketika
-        yang dicari adalah koordinat. Tombol di bawah model memakai prinsip
-        yang sama dengan tombol mode di dalam peta.
-      </p>
-      <a class="tombol tombol--garis" href="peta.html">Coba di peta</a>
     </div>
 
     <figure class="panggung">
@@ -240,42 +92,274 @@
 
       <figcaption class="panggung__kaki">
         <div class="ragam" role="group" aria-label="Cara menggambar model">
-          <button type="button" data-ragam="padat" aria-pressed="true">Padat</button>
+          <button type="button" data-ragam="titik" aria-pressed="true">Titik</button>
+          <button type="button" data-ragam="padat" aria-pressed="false">Padat</button>
           <button type="button" data-ragam="blok" aria-pressed="false">Blok</button>
-          <button type="button" data-ragam="titik" aria-pressed="false">Titik</button>
         </div>
-        <span class="panggung__nota">Gedung Rektorat ITS, model ilustratif — sisi dan belakangnya dikira-kira.</span>
+        <span class="panggung__nota">Gedung Rektorat ITS, model ilustratif.</span>
       </figcaption>
     </figure>
   </section>
 
+  <!-- ======================================================== kampus == -->
+  <section class="bagian" id="kampus">
+    <div class="kembar">
+      <div class="kembar__teks" data-muncul>
+        <p class="label">Yang sudah berdiri</p>
+        <h2 class="tampil">Satu kampus,<br>diukur bukan digambar</h2>
+        <p>
+          Seluruh kompleks FT-SPK di Sukolilo dipotret dengan drone, lalu
+          dilatih jadi gaussian splatting: awan titik yang menyimpan warna
+          dan arah pandang sekaligus, bukan sekadar poligon bertekstur.
+          Hasilnya duduk di koordinat sungguhnya di atas citra satelit.
+        </p>
+        <p>
+          Gedung bisa ditampilkan padat seperti aslinya, sebagai blok polos
+          untuk membaca massa dan ketinggian, atau sebagai titik ukur ketika
+          yang dicari koordinat.
+        </p>
+        <a class="tombol tombol--garis" href="peta.html">Lihat petanya</a>
+      </div>
+
+      <figure class="sorot" data-parallax="14" data-muncul>
+        <img src="gambar/halaman-kampus.jpg"
+             alt="Halaman dalam gedung kampus ITS dilihat dari lantai atas"
+             width="1024" height="488" loading="lazy" decoding="async">
+        <figcaption>
+          <b>Sukolilo, Surabaya</b>
+          <span>Kompleks FT-SPK yang dipetakan</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ==================================================== departemen == -->
+  <section class="bagian" id="departemen">
+    <div class="dep-intro" data-muncul>
+      <p class="label">Enam departemen</p>
+      <h2 class="tampil">Yang mengurus ruang, tanah, dan air</h2>
+      <p class="timah">
+        Enam program sarjana dan sembilan program pascasarjana bernaung di
+        bawahnya, seluruhnya terakreditasi Unggul. Keenamnya berbagi satu
+        pertanyaan: bagaimana manusia menempati bumi dengan layak.
+      </p>
+    </div>
+
+    <ul class="dep-daftar">
+      <li class="dep" data-muncul style="--rona: 214">
+        <figure class="dep__gambar">
+          <img src="gambar/lab-beton-sipil.jpg"
+               alt="Uji lentur balok beton di laboratorium Teknik Sipil"
+               width="1280" height="799" loading="lazy" decoding="async">
+        </figure>
+        <div class="dep__teks">
+          <span class="dep__kode">01</span>
+          <h3>Teknik Sipil</h3>
+          <p>
+            Struktur, jembatan, dan jalan — yang menahan beban kota setiap
+            hari, dan yang pertama diuji ketika bencana datang.
+          </p>
+        </div>
+      </li>
+
+      <li class="dep" data-muncul style="--rona: 206">
+        <figure class="dep__gambar">
+          <img src="gambar/pameran-arsitektur.jpg"
+               alt="Pameran tugas akhir mahasiswa Arsitektur di koridor kampus"
+               width="760" height="947" loading="lazy" decoding="async">
+        </figure>
+        <div class="dep__teks">
+          <span class="dep__kode">02</span>
+          <h3>Arsitektur</h3>
+          <p>
+            Bentuk ruang dan cara orang benar-benar memakainya — termasuk
+            ke mana mereka bergerak ketika harus keluar cepat-cepat.
+          </p>
+        </div>
+      </li>
+
+      <li class="dep" data-muncul style="--rona: 198">
+        <figure class="dep__gambar">
+          <img src="gambar/laboratorium.jpg"
+               alt="Ruang laboratorium Teknik Lingkungan dengan deretan meja kerja"
+               width="1024" height="496" loading="lazy" decoding="async">
+        </figure>
+        <div class="dep__teks">
+          <span class="dep__kode">03</span>
+          <h3>Teknik Lingkungan</h3>
+          <p>
+            Air bersih, pengelolaan limbah, dan udara yang layak dihirup.
+            Jalur air yang sama itulah yang meluap waktu hujan tak tertampung.
+          </p>
+        </div>
+      </li>
+
+      <li class="dep" data-muncul style="--rona: 222">
+        <figure class="dep__gambar">
+          <img src="gambar/gedung-pwk.jpg"
+               alt="Gedung Departemen Perencanaan Wilayah dan Kota"
+               width="1024" height="768" loading="lazy" decoding="async">
+        </figure>
+        <div class="dep__teks">
+          <span class="dep__kode">04</span>
+          <h3>Perencanaan Wilayah dan Kota</h3>
+          <p>
+            Menata guna lahan dan menentukan ke mana sebuah kota tumbuh —
+            keputusan yang baru terlihat akibatnya puluhan tahun kemudian.
+          </p>
+        </div>
+      </li>
+
+      <li class="dep dep--kami" data-muncul style="--rona: 32">
+        <figure class="dep__gambar">
+          <img src="gambar/total-station.jpg"
+               alt="Total station berdiri di atas tripod di halaman Teknik Geomatika"
+               width="1024" height="682" loading="lazy" decoding="async">
+        </figure>
+        <div class="dep__teks">
+          <span class="dep__kode">05</span>
+          <h3>Teknik Geomatika</h3>
+          <p>
+            Mengukur bumi: survei, penginderaan jauh, dan peta. Kembaran
+            digital ini dibangun di sini.
+          </p>
+        </div>
+      </li>
+
+      <li class="dep" data-muncul style="--rona: 202">
+        <figure class="dep__gambar">
+          <img src="gambar/lapangan-geofisika.jpg"
+               alt="Mahasiswa melakukan pengukuran lapangan Teknik Geofisika"
+               width="1024" height="463" loading="lazy" decoding="async">
+        </figure>
+        <div class="dep__teks">
+          <span class="dep__kode">06</span>
+          <h3>Teknik Geofisika</h3>
+          <p>
+            Membaca apa yang tersimpan di bawah permukaan tanah — struktur
+            yang menentukan bagaimana getaran gempa sampai ke atas.
+          </p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ====================================================== simulasi == -->
+  <section class="bagian" id="simulasi">
+    <div class="dep-intro" data-muncul>
+      <p class="label">Ke mana ini dibawa</p>
+      <h2 class="tampil">Kembaran yang bisa diuji,<br>bukan cuma dilihat</h2>
+      <p class="timah">
+        Model kampus yang akurat baru separuh gunanya. Separuh lagi muncul
+        ketika di atasnya dijalankan skenario yang tidak mungkin dicoba
+        pada kampus sungguhan.
+      </p>
+    </div>
+
+    <ul class="sim-daftar">
+      <li class="sim" data-muncul style="--nada: var(--banjir)">
+        <span class="sim__tahap">Tahap 3</span>
+        <h3>Genangan banjir</h3>
+        <p>
+          Menaikkan muka air di atas model dan melihat lantai mana yang
+          terendam lebih dulu, berikut jalan mana yang putus.
+        </p>
+        <span class="sim__butuh">Butuh DEM DEMNAS dan datum tinggi yang terikat</span>
+      </li>
+
+      <li class="sim" data-muncul style="--nada: var(--api)">
+        <span class="sim__tahap">Tahap 3</span>
+        <h3>Zona kebakaran</h3>
+        <p>
+          Menandai radius terdampak dari satu titik api, dan menghitung
+          gedung mana yang berada di dalamnya.
+        </p>
+        <span class="sim__butuh">Butuh tabel skenario dan data penghuni per gedung</span>
+      </li>
+
+      <li class="sim" data-muncul style="--nada: var(--evakuasi)">
+        <span class="sim__tahap">Tahap 3</span>
+        <h3>Jalur evakuasi</h3>
+        <p>
+          Mencari jalan terpendek dari tiap gedung ke titik kumpul, lalu
+          menghitung ulang ketika sebagian jalur tertutup.
+        </p>
+        <span class="sim__butuh">Butuh pgRouting di atas jaringan jalan kampus</span>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ======================================================= lambang == -->
+  <section class="bagian" id="lambang">
+    <div class="dep-intro" data-muncul>
+      <p class="label">Dibangun di</p>
+      <h2 class="tampil">Teknik Geomatika, ITS</h2>
+      <p class="timah">
+        Dua lambang ini dibangun dari persamaan, bukan gambar — jenis
+        kerja yang sama dengan yang membangun kampusnya. Seret untuk
+        memutar.
+      </p>
+    </div>
+
+    <div class="lambang">
+      <figure data-muncul>
+        <div class="lambang__kanvas">
+          <canvas id="logo-3d"></canvas>
+          <p class="panggung__gagal" id="logo-gagal" hidden>
+            Peramban ini tidak menyalakan WebGL.
+          </p>
+        </div>
+        <figcaption>
+          <b>Institut Teknologi Sepuluh Nopember</b>
+          <span>Roda gigi, teratai, dan tugu</span>
+        </figcaption>
+      </figure>
+
+      <figure data-muncul>
+        <div class="lambang__kanvas">
+          <canvas id="geomatika-3d"></canvas>
+          <p class="panggung__gagal" id="geomatika-gagal" hidden>
+            Peramban ini tidak menyalakan WebGL.
+          </p>
+        </div>
+        <figcaption>
+          <b>Departemen Teknik Geomatika</b>
+          <span>Bola bumi bergaris lintang dan bujur</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
   <!-- ======================================================== ajakan == -->
   <section class="ajakan">
-    <h2>Kampusnya sudah siap diputar.</h2>
-    <p>Peta terbuka langsung pada kualitas penuh.</p>
-    <a class="tombol tombol--terang tombol--besar" href="peta.html">Buka peta 3D</a>
+    <h2 class="tampil" data-muncul>Kampusnya sudah siap diputar.</h2>
+    <p data-muncul>Peta terbuka langsung pada kualitas penuh, di atas citra satelit.</p>
+    <a class="tombol tombol--isi tombol--besar" href="peta.html" data-muncul>Buka peta 3D</a>
   </section>
 
 </main>
 
 <footer class="kaki">
-  <div class="kaki__merek">
-    <img src="Perlogoan/logo-its-biru-transparan.png" alt="Logo Institut Teknologi Sepuluh Nopember" width="130" height="84">
-    <img class="kaki__kotak" src="Perlogoan/logo-geomatika.jpg" alt="Logo Departemen Teknik Geomatika" width="56" height="56">
+  <div class="kaki__isi">
+    <div class="kaki__merek">
+      <img src="Perlogoan/logo-its-biru-transparan.png" alt="Logo Institut Teknologi Sepuluh Nopember" width="130" height="84">
+      <img class="kaki__kotak" src="Perlogoan/logo-geomatika.jpg" alt="Logo Departemen Teknik Geomatika" width="56" height="56">
+    </div>
+
+    <div>
+      <p>
+        Tugas kelompok Sistem Informasi Geospasial Berbasis Web, Departemen
+        Teknik Geomatika, Fakultas Teknik Sipil, Perencanaan, dan Kebumian,
+        Institut Teknologi Sepuluh Nopember — Jl. Raya ITS, Sukolilo, Surabaya.
+      </p>
+      <p>
+        Keterangan fakultas dirangkum dari laman resmi
+        <a href="https://www.its.ac.id/fakultas/ftspk/profil/" rel="noopener" target="_blank">FT-SPK ITS</a>.
+        Foto kampus milik ITS dan Wikimedia Commons; daftar lengkapnya ada di
+        <code>gambar/SUMBER.md</code>.
+      </p>
+    </div>
   </div>
-
-  <p class="kaki__teks">
-    Tugas kelompok Sistem Informasi Geospasial Berbasis Web, Departemen
-    Teknik Geomatika, Fakultas Teknik Sipil, Perencanaan, dan Kebumian,
-    Institut Teknologi Sepuluh Nopember — Jl. Raya ITS, Sukolilo, Surabaya.
-  </p>
-
-  <p class="kaki__kredit">
-    Keterangan fakultas dirangkum dari laman resmi
-    <a href="https://www.its.ac.id/fakultas/ftspk/profil/" rel="noopener" target="_blank">FT-SPK ITS</a>.
-    Foto kampus milik ITS dan Wikimedia Commons; daftar lengkapnya ada di
-    <code>gambar/SUMBER.md</code>.
-  </p>
 </footer>
 
 <script type="module" src="js/beranda.js"></script>

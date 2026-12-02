@@ -14,6 +14,8 @@ kelompok sendiri, atau minta izin ke humas departemen yang bersangkutan.
 | Berkas | Objek | Sumber |
 | --- | --- | --- |
 | `total-station.jpg` | Total station di halaman Teknik Geomatika | https://www.its.ac.id/tgeomatika/ |
+| `lab-beton-sipil.jpg` | Uji lentur balok beton, Teknik Sipil | https://www.its.ac.id/tsipil/ |
+| `pameran-arsitektur.jpg` | Pameran tugas akhir Arsitektur | https://www.its.ac.id/arsitektur/ |
 | `halaman-kampus.jpg` | Halaman dalam gedung departemen | https://www.its.ac.id/tgeomatika/fasilitas/ |
 | `gedung-pwk.jpg` | Gedung Perencanaan Wilayah dan Kota | https://www.its.ac.id/pwk/ |
 | `laboratorium.jpg` | Laboratorium Teknik Lingkungan | https://www.its.ac.id/tlingkungan/ |
@@ -22,6 +24,12 @@ kelompok sendiri, atau minta izin ke humas departemen yang bersangkutan.
 Yang dipilih sengaja cuma foto alat, ruang, gedung, dan orang yang tidak
 terlihat wajahnya. Foto rapat, foto bersama, dan potret dilewati supaya
 tidak ada wajah orang yang terpampang tanpa izinnya.
+
+`lab-beton-sipil.jpg` **sudah dipotong** dari aslinya yang 3840x2160:
+pojok kiri atasnya memuat wajah, dan pita teks "Flexure Test of Concrete
+Beam" terbakar di tepi bawah. Yang tersisa cuma punggung, helm, dan
+alat. Kalau suatu saat diganti dengan berkas aslinya, potongan itu harus
+diulang.
 
 ## Wikimedia Commons
 
