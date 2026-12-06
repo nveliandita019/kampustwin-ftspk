@@ -58,9 +58,10 @@ css/style.css       tata letak aplikasi peta
 js/                 modul ES, lihat tabel di bawah
 gambar/             foto untuk galeri, sumbernya di gambar/SUMBER.md
 sql/                skrip database PostGIS (jalur lama, belum dipakai lagi)
-tools/              penyiapan data dan georeferensi splat
+tools/              penyiapan data, pemanggangan tile, georeferensi splat
 geoserver/sld/      style layer untuk GeoServer
 data/lod/           shapefile LOD0, tapak_lod1, lod2, LOD2_BARU; ikut repo
+data/tile/          orthofoto jadi tile XYZ statis, zoom 15-20, 2,9 MB
 data/splat/         ftspk-penuh.sog, kualitas penuh, ikut repo
 data/gedung.geojson 63 tapak + tinggi, hasil tools/siapkan-gedung.py
 data/lod2.bin       jala segitiga LOD2, Uint16 terkuantisasi, 319 KB
@@ -94,59 +95,94 @@ models/             model glTF, kalau nanti ada LOD 2 dan 3
 
 ## Cara menjalankan (lokal)
 
-1. Salin data LOD ke tempat yang bisa dibaca layanan GeoServer:
+Ada dua jalur, dan hampir semua orang hanya butuh yang pertama.
 
-       powershell -ExecutionPolicy Bypass -File tools\salin-data-geoserver.ps1
+### A. Menjalankannya saja
+
+Dua langkah, tanpa memasang apa pun:
+
+1. Taruh folder proyek ini di `C:\xampp\htdocs\`, lalu nyalakan Apache
+   dari XAMPP Control Panel.
+2. Buka `http://localhost/kampustwin-ftspk/` untuk halaman depan, atau
+   `http://localhost/kampustwin-ftspk/peta.html` untuk langsung ke peta.
+
+Selesai. Tidak perlu GeoServer, tidak perlu Java, tidak perlu Python,
+dan tidak perlu menyunting `httpd.conf`. Semua yang dibaca halaman ini
+sudah ikut repo:
+
+| Yang jalan | Dari |
+| --- | --- |
+| Orthofoto kampus | `data/tile/`, tile statis zoom 15-20 |
+| LOD 1 | `data/gedung.geojson` |
+| LOD 2 | `data/lod2.bin` + `data/lod2.json` |
+| Gaussian splatting | `data/splat/ftspk-penuh.sog` |
+| Simulasi banjir | `data/dtm.png` |
+| Nomor dan info gedung | `data/gedung-info.json` |
+
+Yang **tidak** jalan tanpa GeoServer: tiga layer vektor di panel --
+Jalan, Sungai, dan Titik elevasi. Ketiganya mati secara bawaan, dan
+kalau dicentang tanpa GeoServer panelnya menulis "tidak terbaca --
+GeoServer jalan?" alih-alih diam saja.
+
+Pakai Apache, bukan Live Server. `.htaccess` sudah mengatur MIME type
+`.sog`; Live Server menyajikannya dengan MIME yang salah dan splat-nya
+tidak akan muncul.
+
+### B. Mengolah ulang datanya
+
+Hanya perlu kalau data mentahnya berubah -- orthofoto baru, DTM baru,
+atau shapefile LOD yang diperbarui.
+
+1. Salin data ke tempat yang bisa dibaca layanan GeoServer:
+
+       powershell -ExecutionPolicy Bypass -File tools\salin-data-geoserver.ps1 -Raster D:\data
 
    Kenapa harus disalin dan tidak dibaca di tempat: ada di kepala skrip
    itu. Singkatnya, layanan GeoServer berjalan sebagai NetworkService
    dan tidak berhak membaca apa pun di dalam folder profil Anda.
 
-   Shapefile-nya sudah ikut repo, di `data/lod/`, jadi langkah ini jalan
-   begitu selesai clone. Yang tidak ikut hanya rasternya: `DTM.tif`
-   139 MB dan `ORTHO.tif` 173 MB, dua-duanya di atas batas keras 100 MB
-   per berkas milik GitHub. Minta keduanya lewat drive kelompok, taruh
-   di satu folder, lalu sebutkan foldernya:
+   Shapefile-nya sudah ikut repo di `data/lod/`, jadi langkah ini jalan
+   begitu selesai clone. Rasternya tidak ikut: `DTM.tif` 139 MB dan
+   `ORTHO.tif` 173 MB, dua-duanya di atas batas keras 100 MB per berkas
+   milik GitHub. Minta keduanya lewat drive kelompok, taruh di satu
+   folder, lalu sebutkan foldernya lewat `-Raster`. Tanpa folder itu
+   skripnya tetap selesai, hanya rasternya yang dilewati.
 
-       powershell -ExecutionPolicy Bypass -File tools\salin-data-geoserver.ps1 -Raster D:\data
-
-   Tanpa raster itu skripnya tetap selesai dan hampir seluruh peta tetap
-   hidup -- LOD1, LOD2, splat, simulasi banjir, info gedung. Yang belum
-   muncul hanya satu: layer **Permukaan kampus** (DTM + orthofoto).
-
-2. Siapkan berkas turunannya, lalu terbitkan ke GeoServer:
+2. Siapkan berkas turunannya:
 
        python -X utf8 tools/siapkan-ortho.py    # orthofoto siap sajian
        python -X utf8 tools/siapkan-gedung.py   # data/gedung.geojson
        python -X utf8 tools/siapkan-lod2.py     # data/lod2.bin + gedung-info.json
        python -X utf8 tools/siapkan-dtm.py      # data/dtm.png + dtm.json
+       python -X utf8 tools/panggang-tile.py    # data/tile/
+
+   Urutannya mengikat dua kali. `siapkan-lod2.py` membaca elevasi tanah
+   tiap gedung dari `data/gedung.geojson`, jadi `siapkan-gedung.py`
+   harus lebih dulu. Dan `panggang-tile.py` memotong `ortho-web.tif`
+   yang dibuat `siapkan-ortho.py`, jadi yang itu harus lebih dulu lagi.
+
+   `siapkan-lod2.py` juga membuat `data/gedung-info.json` kalau belum
+   ada, dan tidak pernah menimpa isian yang sudah ada di situ.
+
+   Semuanya butuh rasterio, pyshp, pyproj dan Pillow. Masing-masing
+   menjelaskan di kepalanya kenapa datanya perlu diolah dulu dan bukan
+   dipakai apa adanya.
+
+3. Commit hasilnya. `data/tile/` yang baru itulah yang membuat jalur A
+   di atas tetap lengkap untuk orang lain.
+
+4. Hanya kalau Anda juga memakai tiga layer vektor itu: terbitkan ke
+   GeoServer lalu nyalakan proxy-nya.
+
        python -X utf8 tools/terbitkan-geoserver.py
 
-   Urutannya mengikat: siapkan-lod2.py membaca elevasi tanah tiap gedung
-   dari data/gedung.geojson, jadi siapkan-gedung.py harus lebih dulu.
-   siapkan-lod2.py juga membuat data/gedung-info.json kalau belum ada,
-   dan tidak pernah menimpa isian yang sudah ada di situ.
+   Blok `ProxyPass /geoserver` sudah ada di `httpd.conf` XAMPP, tapi
+   Apache harus di-restart sekali dari XAMPP Control Panel. Tanpa itu
+   permintaannya diblokir CORS. Lihat keterangan `GEOSERVER` di
+   `js/config.js`.
 
-   Keempat skrip pertama butuh rasterio, pyshp, pyproj dan Pillow.
-   Masing-masing menjelaskan di kepalanya kenapa datanya perlu diolah
-   dulu dan bukan dipakai apa adanya.
-
-3. Nyalakan proxy GeoServer: blok `ProxyPass /geoserver` sudah ada di
-   `httpd.conf` XAMPP, tapi Apache harus di-restart sekali dari XAMPP
-   Control Panel. Tanpa itu layer rasternya diblokir CORS. Lihat
-   keterangan `GEOSERVER` di `js/config.js`.
-
-4. Splat-nya sudah ada: `data/splat/ftspk-penuh.sog` ikut repo, jadi
-   tidak ada yang perlu disalin. Hanya kalau Anda mau mengekspor ulang
-   modelnya, salin `splatftspk.sog` dari drive kelompok ke akar proyek
-   dan ikuti `tools/README.md`.
-5. Taruh proyek di `htdocs`, nyalakan Apache XAMPP, buka
-   `http://localhost/kampustwin-ftspk/` untuk halaman depan, atau
-   `http://localhost/kampustwin-ftspk/peta.html` untuk langsung ke peta.
-
-Pakai Apache, bukan Live Server, untuk file splat. `.htaccess` sudah
-mengatur MIME type `.sog` dan proxy `/geoserver`. Live Server
-menyajikan `.sog` dengan MIME yang salah.
+5. Hanya kalau model splat-nya diekspor ulang: salin `splatftspk.sog`
+   dari drive kelompok ke akar proyek dan ikuti `tools/README.md`.
 
 ## Tema: dua tema, satu proyek
 

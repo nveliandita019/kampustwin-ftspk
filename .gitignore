@@ -12,6 +12,12 @@ Thumbs.db
 # tapak_lod1, lod2 dan LOD2_BARU). Itu sumber tunggal dari mana seluruh
 # isi data/ lainnya dibuat ulang: tanpa shapefile-nya, siapa pun yang
 # clone tidak bisa menjalankan satu pun skrip di tools/.
+#
+# Begitu juga data/tile (2,9 MB, 333 berkas .webp): itu orthofoto yang
+# sudah dipotong jadi tile XYZ, dan justru itulah yang membuat halaman
+# peta lengkap tanpa GeoServer di komputer siapa pun. Jangan dibuang
+# karena terlihat seperti berkas hasil olahan -- 333 berkas kecil itu
+# jauh lebih murah daripada menyuruh tiap orang memasang GeoServer.
 data/*.tif
 data/*.zip
 

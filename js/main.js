@@ -232,8 +232,23 @@ map.on('error', (e) => {
   const id = layers.idDariSource(e?.sourceId);
   if (!id) return;
   layers.status.set(id, 'galat');
-  ui.setStatusLayer(id, 'galat', 'ubin ditolak — GeoServer jalan?');
+  ui.setStatusLayer(id, 'galat', alasanGagal(layers.def(id)));
 });
+
+/**
+ * Kenapa satu layer gagal, dikatakan menurut asal datanya.
+ *
+ * Sejak permukaan kampus memakai tile statis di dalam repo,
+ * "GeoServer jalan?" jadi saran yang salah untuknya: GeoServer tidak
+ * ada hubungannya, dan yang menolong justru memanggang ulang ubinnya.
+ * Saran itu masih benar untuk tiga layer vektor yang memang dibaca
+ * dari GeoServer.
+ */
+function alasanGagal(def) {
+  if (def?.tipe === 'tile') return 'ubin lokal hilang — jalankan panggang-tile.py';
+  if (def?.tipe === 'wfs') return 'tidak terbaca — GeoServer jalan?';
+  return 'ubin ditolak — GeoServer jalan?';
+}
 
 buildings.onPilih((g) => {
   ui.setGedung(g);
@@ -262,10 +277,11 @@ map.on('load', async () => {
   for (const d of layers.status.keys()) {
     if (!layers.def(d)?.aktif) continue;
     const def = layers.def(d);
-    if (def.tipe !== 'wfs') ui.setLoading(true, `Memuat ${def.nama}`, 'ubin dari GeoServer');
+    const asal = def.tipe === 'tile' ? 'ubin dari repo' : 'ubin dari GeoServer';
+    if (def.tipe !== 'wfs') ui.setLoading(true, `Memuat ${def.nama}`, asal);
     const hasil = await layers.setAktif(d, true);
     if (def.tipe !== 'wfs') tungguUbin(() => ui.setLoading(false));
-    ui.setStatusLayer(d, hasil, hasil === 'galat' ? 'ubin ditolak — GeoServer jalan?' : undefined);
+    ui.setStatusLayer(d, hasil, hasil === 'galat' ? alasanGagal(def) : undefined);
   }
 
   if (await splat.siapkan()) {

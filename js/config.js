@@ -185,46 +185,64 @@ export function urlBerversi(url, balasan) {
  *
  * Dibaca dari latLonBoundingBox yang dilaporkan GeoServer untuk
  * ftspk:ortho dan ftspk:dtm; keduanya sama sampai lima angka di
- * belakang koma. Dipakai membatasi permintaan ubin: di luar kotak ini
- * GeoWebCache menjawab galat "TileOutOfRange", bukan ubin kosong.
+ * belakang koma, dan sama pula dengan `batas` di data/tile/tile.json.
+ * Dipakai membatasi permintaan ubin, supaya MapLibre tidak pernah
+ * meminta ubin yang memang tidak ada.
  */
 export const BATAS_KAMPUS = [112.79114, -7.28314, 112.79686, -7.27893];
 
 export const LAYERS = [
   /*
-   * Permukaan kampus: DTM dan orthofoto, satu sakelar.
+   * Permukaan kampus: orthofoto drone, tile statis yang ikut repo.
    *
-   * Dulu dua baris terpisah di panel, dan itu salah. Keduanya meliput
-   * kotak yang sama persis dan sama-sama buram, jadi yang dinyalakan
-   * belakangan menutup rapat yang satunya -- menyalakan dua-duanya
-   * hanya memperlihatkan DTM kelabu dan orthofoto-nya lenyap. Dua
-   * sakelar untuk satu permukaan, dan salah satu kombinasinya tidak
-   * berarti apa-apa.
+   * KENAPA TIDAK LEWAT GEOSERVER LAGI
+   * ---------------------------------
+   * GeoServer tetap ada dan tetap benar; yang jadi soal adalah apa yang
+   * dituntutnya dari setiap orang yang clone repo ini. Untuk satu layer
+   * permukaan mereka harus memasang Java dan GeoServer, memasang
+   * rasterio, mengunduh 312 MB raster lewat drive, menerbitkan ulang,
+   * lalu menyunting httpd.conf dan me-restart Apache. Dua langkah
+   * terakhir ada di luar repo, jadi `git pull` tidak akan pernah bisa
+   * membawanya.
    *
-   * Sekarang keduanya satu lapisan dasar. DTM di bawah, orthofoto di
-   * atasnya; yang terlihat memang orthofoto-nya, dan DTM menyembul di
-   * tempat orthofoto tidak punya piksel. DTM tetap dipakai simulasi
-   * genangan, tapi lewat data/dtm.png yang dibaca js/banjir.js, bukan
-   * lewat ubin ini.
+   * Tile statisnya 2,9 MB untuk zoom 15-20. Dengan itu halamannya
+   * lengkap begitu selesai clone, tanpa pasang apa pun. Lihat kepala
+   * tools/panggang-tile.py untuk alasan zoom, format dan ukurannya.
    *
-   * Keduanya tetap dua layer MapLibre, bukan satu gambar gabungan:
-   * menggabungkannya berarti GeoServer harus merender ulang mosaiknya,
-   * dan ubin yang sudah tersimpan di GeoWebCache jadi tidak terpakai.
+   * Jalur GeoServer tidak dicabut: tools/terbitkan-geoserver.py dan SLD
+   * di geoserver/ tetap jalan, dan tetap jadi sumber kebenaran kalau
+   * datanya berubah. Yang berubah cuma satu: halaman ini tidak lagi
+   * bergantung padanya untuk bisa dilihat orang lain.
+   *
+   * KENAPA DTM TIDAK IKUT
+   * ---------------------
+   * Dulu ini dua layer bertumpuk, DTM di bawah orthofoto. Diukur
+   * kemudian: luasan DTM.tif dan ORTHO.tif sama sampai dalam 1 meter,
+   * jadi tidak ada satu piksel DTM pun yang pernah terlihat di bawah
+   * orthofoto yang buram. Dua layer untuk satu permukaan yang terlihat.
+   *
+   * Di tepi jalur terbang drone orthofoto-nya memang bolong, dan di
+   * situ dulu DTM menyembul. Sekarang yang menyembul peta dasarnya --
+   * lebih terbaca daripada semburat kelabu tanpa keterangan.
+   *
+   * DTM tetap dipakai, tapi tidak pernah lewat ubin: data/dtm.png
+   * dibaca shader di js/banjir.js untuk menghitung bentuk genangan.
    */
   {
     id: 'permukaan',
     nama: 'Permukaan kampus',
-    tipe: 'wmts',
-    lapis: [
-      { typeName: `${WORKSPACE}:dtm`, opasitas: 1 },
-      // Disiapkan tools/siapkan-ortho.py pada 10 cm, sudah di EPSG:3857,
-      // jadi GeoServer tinggal memotong -- tidak ada reproyeksi per ubin.
-      { typeName: `${WORKSPACE}:ortho`, opasitas: 1 },
-    ],
+    tipe: 'tile',
+    url: 'data/tile/{z}/{x}/{y}.webp',
+    // Angka-angka ini ditulis tools/panggang-tile.py ke
+    // data/tile/tile.json. Kalau tile-nya dipanggang ulang dengan
+    // rentang lain, samakan di sini.
+    minzoom: 15,
+    maxzoom: 20,
+    opasitas: 1,
     batas: BATAS_KAMPUS,
     aktif: true,
     warna: '#8a7f6d',
-    catatan: 'orthofoto 10 cm di atas DTM drone',
+    catatan: 'orthofoto 10 cm, tile statis di repo',
   },
   {
     id: 'jalan',

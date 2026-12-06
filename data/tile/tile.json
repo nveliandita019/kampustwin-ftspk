@@ -1,0 +1,46 @@
+{
+  "sumber": "ortho-web.tif",
+  "minzoom": 15,
+  "maxzoom": 20,
+  "ukuranTile": 256,
+  "batas": [
+    112.791144,
+    -7.283135,
+    112.796845,
+    -7.278932
+  ],
+  "tile": 333,
+  "kb": 2940,
+  "perZoom": [
+    {
+      "zoom": 15,
+      "tile": 2,
+      "kb": 6
+    },
+    {
+      "zoom": 16,
+      "tile": 4,
+      "kb": 17
+    },
+    {
+      "zoom": 17,
+      "tile": 6,
+      "kb": 53
+    },
+    {
+      "zoom": 18,
+      "tile": 20,
+      "kb": 189
+    },
+    {
+      "zoom": 19,
+      "tile": 63,
+      "kb": 673
+    },
+    {
+      "zoom": 20,
+      "tile": 238,
+      "kb": 2002
+    }
+  ]
+}

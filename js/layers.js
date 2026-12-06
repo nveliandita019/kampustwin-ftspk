@@ -47,28 +47,45 @@ export class Layers {
   }
 
   /**
-   * Layer raster, lewat ubin GeoWebCache (wmts) atau gambar per
-   * permintaan (wms). Bedanya cuma di URL-nya; sisanya sama.
+   * Layer raster. Tiga asal ubin, dan bedanya cuma di URL-nya:
    *
-   * Satu entri bisa berisi beberapa raster bertumpuk lewat `lapis`:
-   * dipakai "Permukaan kampus", yang menumpuk orthofoto di atas DTM di
-   * belakang satu sakelar. Urutan di dalam `lapis` jadi urutan
-   * gambarnya, yang pertama paling bawah.
+   *   tile   berkas statis di dalam repo, data/tile/{z}/{x}/{y}.webp
+   *   wmts   ubin GeoWebCache
+   *   wms    gambar per permintaan
+   *
+   * Satu entri bisa berisi beberapa raster bertumpuk lewat `lapis`;
+   * urutannya jadi urutan gambarnya, yang pertama paling bawah. Tidak
+   * ada yang memakainya sekarang -- "Permukaan kampus" sempat
+   * menumpuk orthofoto di atas DTM, lalu DTM-nya dicabut karena tidak
+   * pernah terlihat. Dipertahankan karena tumpukan raster di belakang
+   * satu sakelar itu kebutuhan yang wajar dan kodenya tiga baris.
    */
   _tambahRaster(d) {
-    const lapis = d.lapis || [{ typeName: d.typeName, opasitas: 0.85 }];
+    const lapis = d.lapis
+      || [{ typeName: d.typeName, url: d.url, opasitas: d.opasitas ?? 0.85 }];
     try {
       lapis.forEach((l, i) => {
         const nama = d.lapis ? `${d.id}-${i}` : d.id;
+        const statis = d.tipe === 'tile';
         this.map.addSource(`src-${nama}`, {
           type: 'raster',
-          tiles: [d.tipe === 'wmts' ? urlWmts(l.typeName) : urlWms(l.typeName)],
+          tiles: [
+            statis ? l.url
+              : d.tipe === 'wmts' ? urlWmts(l.typeName) : urlWms(l.typeName),
+          ],
           tileSize: 256,
-          // Di luar liputan kampus GeoWebCache menjawab "TileOutOfRange",
-          // bukan ubin kosong. Dibatasi di sini supaya MapLibre tidak
-          // memintanya sama sekali.
+          // Di luar liputan kampus tidak ada ubin sama sekali: tile
+          // statisnya memang tidak dipanggang di sana, dan GeoWebCache
+          // menjawab galat "TileOutOfRange", bukan ubin kosong.
+          // Dibatasi di sini supaya MapLibre tidak memintanya.
           bounds: d.batas,
-          maxzoom: 22,
+          // Di bawah minzoom MapLibre tidak meminta apa pun; di atas
+          // maxzoom ia memperbesar ubin terakhir. Untuk tile statis
+          // keduanya wajib, kalau tidak ia meminta zoom yang berkasnya
+          // tidak pernah dibuat.
+          ...(statis
+            ? { minzoom: d.minzoom ?? 0, maxzoom: d.maxzoom ?? 22 }
+            : { maxzoom: 22 }),
         });
         this.map.addLayer(
           {
