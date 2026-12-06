@@ -1,0 +1,85 @@
+/* ==========================================================================
+   Peta slot foto halaman depan.
+
+   INI SATU-SATUNYA BERKAS YANG PERLU DISENTUH UNTUK MENGGANTI FOTO, dan
+   biasanya tidak perlu disentuh sama sekali.
+
+   Cara tercepat mengganti foto:
+     Taruh berkas foto Anda di folder gambar/beranda/ dengan NAMA YANG SAMA
+     seperti yang tertulis di bawah, timpa yang lama. Selesai. Tidak ada
+     kode yang perlu diubah.
+
+   Kalau foto Anda berbeda jenis berkasnya (.png atau .webp, bukan .jpg),
+   barulah barisnya di bawah ini perlu ikut berubah. Pakai perintahnya
+   supaya tidak keliru:
+
+     ganti-foto.bat                           lihat semua slot
+     ganti-foto.bat hero "C:\foto\baru.png"   ganti satu slot
+
+   Perintah itu yang menyalin berkasnya, mengarsipkan yang lama, dan
+   menulis ulang baris di berkas ini. index.html tidak pernah disentuh.
+
+   Slot yang belum ada fotonya sengaja dibiarkan kosong (none). Yang
+   tampil waktu kosong adalah gradien bawaan dari template, lengkap
+   dengan label kecil di pojok yang menyebutkan nama berkas yang
+   ditunggu. Jadi halamannya tetap utuh walau fotonya belum lengkap.
+
+   PERHATIAN SOAL JALUR -- jangan tambahkan "../" di depannya.
+
+   Jalur di bawah ini ditulis relatif terhadap index.html, bukan
+   terhadap berkas ini, dan itu memang benar. URL di dalam custom
+   property (--foto-...) diselesaikan peramban terhadap alamat
+   DOKUMEN, bukan terhadap stylesheet yang menuliskannya. Ini berbeda
+   dari url() biasa di CSS, dan itulah jebakannya.
+
+   Dengan "../" halaman ini tampak baik-baik saja kalau dibuka dari
+   akar server, tapi 404 semua begitu diletakkan di dalam subfolder --
+   misalnya http://localhost/kampustwin-ftspk/, yang justru cara
+   XAMPP menyajikannya.
+   ========================================================================== */
+
+:root {
+  /* -- dipakai di pita menu layar penuh ------------------------------- */
+  --foto-menu: url('gambar/beranda/menu.jpg');
+
+  /* -- hero dan bagian penjelasan ------------------------------------- */
+  --foto-hero: url('gambar/beranda/hero.jpg');
+  --foto-tentang: url('gambar/beranda/tentang.jpg');
+
+  /* -- enam departemen, muncul di galeri yang bisa digeser ------------ */
+  --foto-dep-sipil: url('gambar/beranda/dep-sipil.jpg');
+  --foto-dep-arsitektur: url('gambar/beranda/dep-arsitektur.jpg');
+  --foto-dep-lingkungan: url('gambar/beranda/dep-lingkungan.jpg');
+  --foto-dep-pwk: url('gambar/beranda/dep-pwk.jpg');
+  --foto-dep-geomatika: url('gambar/beranda/dep-geomatika.jpg');
+  --foto-dep-geofisika: url('gambar/beranda/dep-geofisika.jpg');
+
+  /* -- lima layar kemampuan, yang berganti sendiri saat digulir ------- */
+  --foto-fitur-banjir: url('gambar/beranda/fitur-banjir.jpg');
+  --foto-fitur-kebakaran: url('gambar/beranda/fitur-kebakaran.jpg');
+  --foto-fitur-angin: url('gambar/beranda/fitur-angin.jpg');
+  --foto-fitur-cuaca: url('gambar/beranda/fitur-cuaca.jpg');
+  --foto-fitur-gedung: url('gambar/beranda/fitur-gedung.jpg');
+
+  /* -- bagian tingkat detail ------------------------------------------ */
+  /* Slot ini sudah tidak dipakai: latar bagian "Tingkat Detail Model"
+     sekarang berupa gradien dan siluet gedung, tanpa foto. Dibiarkan di
+     sini supaya mudah dihidupkan lagi -- pasang kembali
+     style="--img:var(--foto-detail,none)" pada .img.par di dalam
+     <section id="detail"> kalau fotonya mau dikembalikan. */
+  --foto-detail: url('gambar/beranda/detail.jpg');
+  --foto-detail-lebar: url('gambar/beranda/detail-lebar.jpg');
+
+  /* -- tiga kartu model ----------------------------------------------- */
+  --foto-model-lod1: url('gambar/beranda/model-lod1.jpg');
+  --foto-model-lod2: url('gambar/beranda/model-lod2.jpg');
+  --foto-model-splat: url('gambar/beranda/model-splat.jpg');
+
+  /* -- bagian akses di kaki halaman ----------------------------------- */
+  /* Slot ini sudah tidak dipakai, sama seperti --foto-detail: latar
+     bagian "Buka petanya" sekarang berupa bercak gradien biru, bukan
+     foto. Dibiarkan di sini supaya mudah dihidupkan lagi -- pasang
+     kembali style="--img:var(--foto-akses,none)" pada .img.par di
+     dalam <section id="akses">. */
+  --foto-akses: url('gambar/beranda/akses.jpg');
+}

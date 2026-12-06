@@ -6,24 +6,46 @@
 import { projectedUnitsPerMeter } from './mercator.js';
 
 /**
- * Base GeoServer.
+ * Base GeoServer, lewat proxy Apache -- BUKAN langsung ke port 8080.
  *
- * Dipanggil langsung lintas origin (halaman di port 80, GeoServer di
- * 8080), jadi CORS di GeoServer HARUS aktif. Caranya ada di
- * geoserver/README.md -- dan perhatikan bahwa blok CORS bawaan di
- * web.xml memakai kelas Tomcat yang tidak ada di GeoServer berbasis
- * Jetty, jadi tidak bisa sekadar dilepas komentarnya.
+ * Dulu halaman ini memanggil http://localhost:8080/geoserver langsung.
+ * Itu lintas origin, dan GeoServer di sini tidak mengirim header
+ * Access-Control-Allow-Origin, jadi setiap ubin raster ditolak peramban
+ * sebelum sempat digambar. Menyalakan CORS di GeoServer juga buntu:
+ * blok CORS bawaan di web.xml memakai kelas milik Tomcat, sedangkan
+ * GeoServer ini berbasis Jetty, dan web.xml-nya ada di Program Files
+ * yang tidak bisa ditulis tanpa hak administrator.
  *
- * Kalau Anda memilih memakai proxy Apache (ProxyPass di httpd.conf,
- * bukan di .htaccess), ganti nilai ini kembali jadi '/geoserver'.
+ * Jalan keluarnya satu baris di httpd.conf: Apache meneruskan
+ * /geoserver ke port 8080, jadi bagi peramban semuanya satu origin dan
+ * tidak ada CORS sama sekali.
+ *
+ *     <IfModule mod_proxy.c>
+ *         ProxyPreserveHost Off
+ *         ProxyPass        /geoserver http://localhost:8080/geoserver
+ *         ProxyPassReverse /geoserver http://localhost:8080/geoserver
+ *     </IfModule>
+ *
+ * Blok itu SUDAH ditambahkan ke httpd.conf XAMPP (salinan sebelumnya
+ * ada di httpd.conf.sebelum-geoserver-proxy, dan `httpd -t` bilang
+ * Syntax OK). Tapi Apache harus di-restart sekali dari XAMPP Control
+ * Panel supaya berlaku. Sebelum itu, /geoserver menjawab 404 dan layer
+ * rasternya tidak muncul.
+ *
+ * ProxyPass tidak bisa ditaruh di .htaccess; harus di httpd.conf.
  */
-export const GEOSERVER = 'http://localhost:8080/geoserver';
+export const GEOSERVER = '/geoserver';
 
 /** Workspace GeoServer. */
 export const WORKSPACE = 'ftspk';
 
-/** Titik awal kamera. Sesuaikan ke tengah FTSPK. */
-export const PUSAT = [112.795, -7.282];
+/**
+ * Titik awal kamera: tengah liputan orthofoto, dibaca dari bbox yang
+ * dilaporkan GeoServer untuk ftspk:ortho (112,791144..112,796844 dan
+ * -7,283134..-7,278932). Sebelumnya di sini ada angka kira-kira yang
+ * meleset sekitar 120 m ke tenggara.
+ */
+export const PUSAT = [112.7940, -7.2810];
 export const ZOOM_AWAL = 16.5;
 export const PITCH_AWAL = 55;
 export const BEARING_AWAL = -20;
@@ -142,12 +164,68 @@ export function urlBerversi(url, balasan) {
  * Layer dari GeoServer.
  *
  * `bangunan` tidak ada di daftar ini karena ditangani khusus oleh
- * js/buildings.js (punya tiga mode render dan popup sendiri).
+ * js/buildings.js, yang membacanya dari berkas statis -- lihat kepala
+ * berkas itu. Genangan juga tidak, karena digambar js/banjir.js
+ * langsung dari DTM.
  *
  * Layer yang belum dipublikasikan di GeoServer akan gagal dimuat dan
  * checkbox-nya otomatis dinonaktifkan, bukan membuat error di console.
+ *
+ * TIGA JENIS SUMBER
+ *   wmts  ubin yang sudah disimpan GeoWebCache. Ini yang dipakai untuk
+ *         raster besar: ubin yang sama hanya dihitung sekali seumur
+ *         hidup cache, bukan tiap kali ada yang menggeser peta.
+ *   wms   satu gambar per permintaan, dihitung ulang tiap kali.
+ *         Disisakan untuk layer yang belum punya tile layer di GWC.
+ *   wfs   GeoJSON.
  */
+
+/**
+ * Liputan data drone, [barat, selatan, timur, utara].
+ *
+ * Dibaca dari latLonBoundingBox yang dilaporkan GeoServer untuk
+ * ftspk:ortho dan ftspk:dtm; keduanya sama sampai lima angka di
+ * belakang koma. Dipakai membatasi permintaan ubin: di luar kotak ini
+ * GeoWebCache menjawab galat "TileOutOfRange", bukan ubin kosong.
+ */
+export const BATAS_KAMPUS = [112.79114, -7.28314, 112.79686, -7.27893];
+
 export const LAYERS = [
+  /*
+   * Permukaan kampus: DTM dan orthofoto, satu sakelar.
+   *
+   * Dulu dua baris terpisah di panel, dan itu salah. Keduanya meliput
+   * kotak yang sama persis dan sama-sama buram, jadi yang dinyalakan
+   * belakangan menutup rapat yang satunya -- menyalakan dua-duanya
+   * hanya memperlihatkan DTM kelabu dan orthofoto-nya lenyap. Dua
+   * sakelar untuk satu permukaan, dan salah satu kombinasinya tidak
+   * berarti apa-apa.
+   *
+   * Sekarang keduanya satu lapisan dasar. DTM di bawah, orthofoto di
+   * atasnya; yang terlihat memang orthofoto-nya, dan DTM menyembul di
+   * tempat orthofoto tidak punya piksel. DTM tetap dipakai simulasi
+   * genangan, tapi lewat data/dtm.png yang dibaca js/banjir.js, bukan
+   * lewat ubin ini.
+   *
+   * Keduanya tetap dua layer MapLibre, bukan satu gambar gabungan:
+   * menggabungkannya berarti GeoServer harus merender ulang mosaiknya,
+   * dan ubin yang sudah tersimpan di GeoWebCache jadi tidak terpakai.
+   */
+  {
+    id: 'permukaan',
+    nama: 'Permukaan kampus',
+    tipe: 'wmts',
+    lapis: [
+      { typeName: `${WORKSPACE}:dtm`, opasitas: 1 },
+      // Disiapkan tools/siapkan-ortho.py pada 10 cm, sudah di EPSG:3857,
+      // jadi GeoServer tinggal memotong -- tidak ada reproyeksi per ubin.
+      { typeName: `${WORKSPACE}:ortho`, opasitas: 1 },
+    ],
+    batas: BATAS_KAMPUS,
+    aktif: true,
+    warna: '#8a7f6d',
+    catatan: 'orthofoto 10 cm di atas DTM drone',
+  },
   {
     id: 'jalan',
     nama: 'Jalan',
@@ -176,14 +254,6 @@ export const LAYERS = [
     geom: 'circle',
     warna: '#22c55e',
     aktif: false,
-  },
-  {
-    id: 'orthofoto',
-    nama: 'Orthofoto',
-    tipe: 'wms',
-    typeName: `${WORKSPACE}:orthofoto`,
-    aktif: false,
-    catatan: 'belum dipublikasikan',
   },
 ];
 
@@ -223,6 +293,32 @@ export function urlWfs(typeName) {
     srsName: 'EPSG:4326',
   });
   return `${GEOSERVER}/${WORKSPACE}/ows?${q}`;
+}
+
+/**
+ * Template ubin WMTS lewat GeoWebCache.
+ *
+ * Bedanya dengan urlWms di bawah: yang ini meminta ubin dari cache, dan
+ * GeoServer hanya menggambar ubin yang belum pernah diminta. Untuk
+ * orthofoto 6346 x 4716 itu bedanya besar -- lewat WMS tiap geseran
+ * peta menyuruhnya membaca dan mengecilkan piksel yang sama lagi.
+ *
+ * Gridset EPSG:900913 titik asalnya di kiri atas dan kelipatan duanya
+ * sama dengan skema XYZ, jadi TileCol dan TileRow bisa diisi {x} dan
+ * {y} milik MapLibre apa adanya, tanpa dibalik.
+ */
+export function urlWmts(typeName) {
+  const q = new URLSearchParams({
+    Service: 'WMTS',
+    Request: 'GetTile',
+    Version: '1.0.0',
+    layer: typeName,
+    style: '',
+    tilematrixset: 'EPSG:900913',
+    Format: 'image/png',
+  });
+  return `${GEOSERVER}/gwc/service/wmts?${q}` +
+    '&TileMatrix=EPSG:900913:{z}&TileCol={x}&TileRow={y}';
 }
 
 /** Template tile WMS untuk satu typeName. */

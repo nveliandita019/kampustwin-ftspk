@@ -46,8 +46,10 @@ dulu, sebelum mencurigai cache atau plugin.
 Versi ringan (cadangan untuk perangkat lemah) dibuat dengan decimate:
 
 ```powershell
-npx --yes @playcanvas/splat-transform@3.12.0 data/splat/ftspk-penuh.sog -d 800000 "$env:TEMPingan.ply" -w
-npx --yes @playcanvas/splat-transform@3.12.0 "$env:TEMPingan.ply" data/splat/ftspk-ringan.sog --sog-version 2 -w
+npx --yes @playcanvas/splat-transform@3.12.0 data/splat/ftspk-penuh.sog -d 800000 "$env:TEMP
+ingan.ply" -w
+npx --yes @playcanvas/splat-transform@3.12.0 "$env:TEMP
+ingan.ply" data/splat/ftspk-ringan.sog --sog-version 2 -w
 ```
 
 Posisi, rotasi, dan skalanya lalu diatur lewat panel "Posisi splat" di
@@ -193,3 +195,75 @@ Penanganan refleksi di `umeyama()` memang perlu. Tanpa baris
 `if det < 0`, SVD kadang menghasilkan matriks berdeterminan -1, yaitu
 pencerminan. Modelnya lalu tampak benar tapi tercermin, dan dari udara
 itu tidak selalu kelihatan.
+
+---
+
+# Mengganti foto halaman depan
+
+Alat kedua di folder ini, tidak ada hubungannya dengan georeferensi di
+atas: `ganti-foto.mjs`, dengan pembungkus `ganti-foto.bat` di akar
+proyek. Perlu Node, tidak perlu memasang pustaka apa pun.
+
+Semua foto halaman depan ada di satu folder, `gambar/beranda/`, satu
+berkas per slot, namanya sama dengan nama slotnya.
+
+## Cara tercepat: tidak perlu perintah sama sekali
+
+Timpa saja berkasnya di `gambar/beranda/` dengan nama yang sama. Mau
+ganti foto hero? Taruh foto Anda di sana sebagai `hero.jpg`. Muat ulang
+halaman, fotonya berganti. Tidak ada yang perlu disunting di kode.
+
+Itu bisa karena fotonya tidak dipasang lewat `<img src>`, melainkan
+lewat variabel CSS di `css/foto.css`, dan jalurnya sudah menunjuk nama
+itu. Tidak ada atribut `width`/`height` yang harus ikut diperbarui --
+di templat ini foto adalah `background-image`, jadi nisbahnya diatur
+kotaknya, bukan berkasnya.
+
+Kalau peramban masih menampilkan foto lama, itu cache-nya. Muat ulang
+dengan Ctrl+F5.
+
+## Kalau ekstensinya berbeda, atau ingin arsip otomatis
+
+```powershell
+ganti-foto.bat
+```
+
+Tanpa argumen ia menampilkan kedua puluh slot: nama slot, berkas yang
+sedang dipakai, ukuran aslinya, dan di bagian mana halaman ia muncul.
+Slot yang masih kosong ditandai, lengkap dengan nama berkas yang
+diharapkannya.
+
+```powershell
+ganti-foto.bat hero "D:\foto\udara-2026.png"
+```
+
+Satu slot sekali jalan. Yang terjadi: berkas lama dipindahkan ke
+`gambar/beranda/arsip/` dengan cap waktu, berkas baru disalin masuk
+sebagai `hero.png`, ukurannya dibaca dari kepala berkasnya untuk
+memperingatkan kalau resolusinya terlalu kecil, lalu satu baris di
+`css/foto.css` ditulis ulang supaya menunjuk ekstensi yang baru.
+
+`index.html` tidak pernah disentuh alat ini. Itu disengaja: selama peta
+slot ada di satu berkas sendiri, mengganti foto tidak pernah bisa
+merusak halaman.
+
+## Semua slot sudah terisi foto sementara
+
+Kedua puluh slot kini memegang foto, semuanya salinan dari berkas yang
+sudah ada di `gambar/`, dan semuanya memang untuk diganti. Daftar slot
+mana memakai berkas apa ada di `gambar/SUMBER.md`.
+
+Tiap kotak foto memuat nama berkasnya di pojok -- `Foto: hero.jpg` dan
+seterusnya -- jadi Anda tidak perlu menebak berkas mana yang harus
+ditimpa. Kalau semuanya sudah diganti dan tandanya tidak diperlukan
+lagi, tambahkan `data-tanpa-label` pada `<body>` di `index.html`.
+
+## Satu hal yang tetap harus dikerjakan sendiri
+
+**`gambar/SUMBER.md`.** Tulis dari mana fotonya dan lisensinya. Kalau
+dari Wikimedia Commons, nama pemotretnya wajib ikut ditampilkan di
+halaman, bukan cuma dicatat di sana -- tempatnya di baris kredit pada
+kaki `index.html`.
+
+`gambar/beranda/arsip/` tidak ikut git. Ia cadangan di komputer sendiri
+supaya penggantian apa pun bisa dibatalkan, bukan isi proyek.

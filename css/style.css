@@ -102,7 +102,7 @@ select {
 /* Logo ITS dipotong ke perisainya saja. Tulisan "Institut Teknologi
    Sepuluh Nopember" pada lockup penuh tidak terbaca di ketinggian 30 px,
    dan kalau diregangkan jadi gepeng. */
-.app-header__logos img {
+.logo-its {
   display: block;
   height: 30px;
   width: 21px;
@@ -110,13 +110,16 @@ select {
   object-position: left center;
 }
 
-/* Logo geomatika berlatar putih, jadi dibulatkan supaya tidak
-   terlihat seperti tempelan kotak di header terang. */
-.app-header__logos img.is-boxed {
-  height: 28px;
-  width: 28px;
+/* Logo geomatika kini berlatar tembus pandang (LOGO/geomatika.png),
+   bukan jpg berlatar putih seperti dulu, jadi kotak pembungkusnya
+   tidak diperlukan lagi -- ia tidak punya sudut putih untuk ditutup.
+   Bentuknya bujur sangkar, jadi harus 'contain' pada kotak persegi;
+   kalau ikut aturan .logo-its di atas ia akan terpotong separuh. */
+.logo-geo {
+  display: block;
+  height: 26px;
+  width: 26px;
   object-fit: contain;
-  border-radius: 6px;
 }
 
 .app-header__divider {
@@ -211,6 +214,18 @@ select {
   filter: invert(1) brightness(1.6);
 }
 
+/* Skala peta digeser ke kanan sejauh lebar panel. Panelnya sekarang
+   di kiri bawah juga, dan tanpa geseran ini skalanya tertimbun di
+   baliknya. --panel-geser disetel js/panel.js setiap panel dilipat
+   atau dibuka, jadi skalanya ikut merapat waktu panel menyempit jadi
+   rel. Tidak bisa dikerjakan CSS sendirian: kendali MapLibre berada
+   di dalam #map, sementara .panel ada di luarnya, jadi tidak ada
+   selektor sedarah yang menghubungkan keduanya. */
+.maplibregl-ctrl-bottom-left {
+  margin-left: var(--panel-geser, 0px);
+  transition: margin-left 0.25s var(--ease);
+}
+
 .maplibregl-ctrl-scale {
   background: var(--glass) !important;
   color: var(--text-1) !important;
@@ -239,10 +254,14 @@ select {
 
 /* --------------------------------------------------------------- panel -- */
 
+/* Panel di KIRI. Dulu di kanan, dan di situ ia bertabrakan dengan dua
+   hal sekaligus: kendali navigasi MapLibre di kanan bawah, dan panel
+   GUI bawaan plugin splat yang dipasang di kanan atas. Di kiri satu-
+   satunya tetangganya adalah skala peta, yang digeser di bawah. */
 .panel {
   position: absolute;
   top: calc(var(--header-h) + var(--sp-4));
-  right: var(--sp-4);
+  left: var(--sp-4);
   bottom: var(--sp-4);
   z-index: 15;
   width: var(--panel-w);
@@ -622,6 +641,69 @@ input[type='range']:disabled {
   cursor: not-allowed;
 }
 
+/* ------------------------------------------------------ gedung terpilih -- */
+
+.gedung__nama {
+  font-family: var(--font-judul);
+  font-size: 17px;
+  line-height: 1.2;
+  color: var(--text-0);
+  margin-bottom: var(--sp-3);
+}
+
+/* Tiga angka berdampingan. Lebar sama rata supaya nilainya mudah
+   dibandingkan sekilas, bukan menyesuaikan panjang isinya. */
+.angka {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-bottom: var(--sp-3);
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.angka__sel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--bg-1);
+}
+
+.angka__sel small {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+
+.angka__sel b {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-0);
+}
+
+.tombol-kecil {
+  margin-top: var(--sp-3);
+  padding: 7px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-1);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.tombol-kecil:hover {
+  background: var(--bg-3);
+  border-color: var(--accent-line);
+  color: var(--text-0);
+}
+
 /* -------------------------------------------------------------- legend -- */
 
 .legend {
@@ -798,6 +880,23 @@ input[type='range']:disabled {
 
 /* ------------------------------------------------------------ overlay -- */
 
+/* ------------------------------------------------------------ penanda muat --
+
+   Kartunya tetap kaca seperti sebelumnya; yang berubah gambarnya.
+   Dulu cincin pemintal 15 px -- sama dengan penanda muat mana pun di
+   internet, dan tidak mengatakan apa-apa tentang apa yang ditunggu.
+
+   Sekarang bentuknya sapuan pemindaian: satu berkas berputar dari
+   titik pusat di atas petak-petak, dengan tiga cincin yang merambat
+   keluar bergantian. Itu bentuk yang sama dengan cara data ini
+   dikumpulkan -- drone mengitari, pemindai menyapu.
+
+   Batangnya tak bertakar, dan itu disengaja. loadSplat() tidak
+   melaporkan kemajuan sama sekali, jadi persentase apa pun yang
+   ditampilkan di sini akan karangan. Yang jujur ditampilkan: ukuran
+   berkasnya dan waktu yang sudah berjalan, keduanya angka sungguhan.
+   --------------------------------------------------------------------- */
+
 .loading {
   position: absolute;
   left: 50%;
@@ -806,35 +905,150 @@ input[type='range']:disabled {
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5) var(--sp-4) var(--sp-4);
   background: var(--glass);
-  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
   font-size: 13px;
   pointer-events: none;
+  animation: muat-masuk 0.45s var(--ease) both;
+}
+
+@keyframes muat-masuk {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)) scale(0.97); }
 }
 
 .loading[hidden] {
   display: none;
 }
 
-.loading__spin {
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--line-strong);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-  flex-shrink: 0;
+.loading__teks {
+  min-width: 190px;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+.loading__teks > div:first-child {
+  font-family: var(--font-judul);
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--biru-tua);
+}
+
+.loading__detail {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.loading__detail b {
+  font-weight: 400;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Batang tak bertakar: satu potongan pendek yang bolak-balik. */
+.loading__bar {
+  position: relative;
+  height: 2px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.loading__bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: muat-geser 1.5s var(--ease) infinite;
+}
+
+@keyframes muat-geser {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(300%); }
+}
+
+/* ---- sapuan pemindaian ---- */
+
+.pindai {
+  position: relative;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background:
+    linear-gradient(var(--garis-tipis) 1px, transparent 1px) 0 0 / 100% 9px,
+    linear-gradient(90deg, var(--garis-tipis) 1px, transparent 1px) 0 0 / 9px 100%,
+    var(--biru-kabut);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Berkas sapuan. Conic-gradient berputar dari pusat; ujungnya memudar
+   jadi bening supaya terbaca sebagai sorotan, bukan juring pizza. */
+.pindai__sapu {
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 103, 170, 0.42) 0deg,
+    rgba(0, 103, 170, 0.14) 26deg,
+    transparent 62deg,
+    transparent 360deg
+  );
+  animation: pindai-putar 1.9s linear infinite;
+}
+
+@keyframes pindai-putar {
+  to { transform: rotate(360deg); }
+}
+
+/* Tiga cincin merambat keluar, bergiliran sepertiga putaran. */
+.pindai__cincin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: pindai-rambat 2.85s var(--ease) infinite;
+}
+
+.pindai__cincin:nth-of-type(3) { animation-delay: 0.95s; }
+.pindai__cincin:nth-of-type(4) { animation-delay: 1.9s; }
+
+@keyframes pindai-rambat {
+  0%   { transform: scale(0.08); opacity: 0; }
+  12%  { opacity: 0.55; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+.pindai__titik {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px 2px rgba(0, 103, 170, 0.5);
+}
+
 }
 
 .loading__detail {
@@ -945,4 +1159,275 @@ input[type='range']:disabled {
     animation-iteration-count: 1 !important;
     transition-duration: 120ms !important;
   }
+}
+
+/* ======================================================= penanda info === */
+
+/*
+ * Tombol (i) yang menempel di puncak gedung terpilih.
+ *
+ * Posisinya diatur js/infogedung.js lewat transform, bukan lewat top/left:
+ * transform tidak memicu layout ulang, dan penanda ini dipindah di setiap
+ * bingkai selama peta bergerak.
+ *
+ * translate(-50%, -100%) ditempelkan di akhir transform-nya sendiri, jadi
+ * titik acuannya ujung bawah tengah -- ekor penandanya tepat di titik yang
+ * diproyeksikan.
+ */
+/* Anak .penanda-lapisan, jadi acuan koordinatnya sama dengan nomor
+   gedung. pointer-events dinyalakan lagi di sini: wadahnya sengaja
+   tidak menangkap klik, tapi tombol ini harus. */
+.penanda-info {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  background: var(--accent);
+  border: 2px solid var(--putih);
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  color: var(--putih);
+  cursor: pointer;
+  transition: background 0.18s var(--ease), transform 0.001s linear;
+}
+
+/* Wajib ditulis sendiri. Atribut `hidden` bekerja lewat
+   `[hidden] { display: none }` di stylesheet bawaan peramban, dan aturan
+   `display: grid` di atas -- punya halaman ini, jadi lebih kuat --
+   membatalkannya. Tanpa baris ini tombolnya tetap tampil di pojok kiri
+   atas walau belum ada gedung yang dipilih. */
+.penanda-info[hidden] {
+  display: none;
+}
+
+.penanda-info::after {
+  /* Ekor segitiga kecil yang menunjuk ke puncak kotak. */
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 10px;
+  background: var(--putih);
+  transform: translateX(-50%);
+}
+
+.penanda-info:hover {
+  background: var(--biru-terang);
+}
+
+.penanda-info svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* ============================================================== popup === */
+
+.popup {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+}
+
+.popup[hidden] {
+  display: none;
+}
+
+.popup__tirai {
+  position: absolute;
+  inset: 0;
+  background: rgba(1, 37, 63, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.popup__kotak {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(78vh, 720px);
+  overflow-y: auto;
+  padding: var(--sp-5);
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.popup__kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.popup__nomor {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.popup__judul {
+  margin: 2px 0 0;
+  font-family: var(--font-judul);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.popup__tutup {
+  flex: none;
+}
+
+/* Foto digulung mendatar, bukan dijejer jadi kisi: jumlahnya tidak
+   diketahui -- diisi tangan di data/gedung-info.json -- dan satu baris
+   yang bisa digeser tetap rapi untuk satu foto maupun untuk delapan. */
+.popup__foto {
+  display: flex;
+  gap: var(--sp-3);
+  overflow-x: auto;
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-2);
+}
+
+.popup__foto:empty {
+  display: none;
+}
+
+.popup__bingkai {
+  flex: none;
+  width: 220px;
+  margin: 0;
+}
+
+.popup__bingkai img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: var(--bg-2);
+  border-radius: var(--r-md);
+}
+
+.popup__bingkai figcaption {
+  margin-top: 6px;
+  color: var(--text-1);
+  font-size: 11px;
+}
+
+.popup__tanpafoto {
+  margin: 0;
+  padding: var(--sp-4);
+  width: 100%;
+  background: var(--bg-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+.popup__data {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.popup__data dt,
+.popup__data dd {
+  margin: 0;
+  padding: 7px var(--sp-3);
+  background: var(--bg-1);
+  font-size: 12px;
+}
+
+.popup__data dt {
+  color: var(--text-1);
+}
+
+.popup__data dd {
+  color: var(--text-0);
+}
+
+.popup__data dd.is-kosong {
+  color: var(--text-2);
+}
+
+.popup__catatan {
+  margin-top: var(--sp-4);
+}
+
+.popup__catatan[hidden] {
+  display: none;
+}
+
+.penanda-lapisan.is-tanpa-nomor .nomor-gedung {
+  display: none;
+}
+
+/* ------------------------------------------------------ baris tombol --- */
+
+.tombol-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.tombol-baris .tombol-kecil {
+  margin-top: var(--sp-3);
+}
+
+/* ====================================================== lapisan nomor === */
+
+/*
+ * Lapisan nomor gedung.
+ *
+ * pointer-events: none pada lapisan dan isinya. Klik di peta harus sampai
+ * ke kanvas, karena di situlah uji kena terhadap kotak 3D dijalankan --
+ * nomor yang menangkap klik justru akan menghalangi gedung yang
+ * ditunjuknya sendiri.
+ */
+.penanda-lapisan {
+  position: absolute;
+  inset: var(--header-h) 0 0 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nomor-gedung {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  min-width: 20px;
+  padding: 1px 5px;
+  background: rgba(1, 37, 63, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
 }

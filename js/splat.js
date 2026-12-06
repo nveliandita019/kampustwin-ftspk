@@ -16,6 +16,10 @@
  *    struktur internal plugin untuk mencari SplatMesh-nya. Kalau tidak
  *    ketemu, ia mengembalikan false dan panel menonaktifkan slidernya,
  *    bukan diam-diam tidak melakukan apa pun.
+ *
+ * 4. Kameranya disinkronkan di waktu yang salah, dan itu yang dulu
+ *    membuat splat tampak tertinggal waktu peta digeser. Lihat
+ *    _pasangSinkronKamera() di bawah.
  */
 
 import { SPLAT, transformSplat, urlBerversi } from './config.js';
@@ -60,6 +64,8 @@ export class Splat {
         this.galat = e?.message || String(e);
         this._pancar('galat', this.galat);
       });
+
+      this._pasangSinkronKamera();
 
       this.tersedia = true;
       return true;
@@ -126,6 +132,58 @@ export class Splat {
       this._pancar('galat', this.galat);
       return false;
     }
+  }
+
+  /**
+   * Hilangkan jeda satu bingkai antara peta dan splat.
+   *
+   * MASALAHNYA. Di dalam plugin, kamera three.js disinkronkan dari
+   * transform peta pada event `move`, sedangkan splatnya digambar pada
+   * event `render`. Dua kejadian yang berbeda. Waktu peta bergerak
+   * sendiri -- inersia sesudah dilepas, easeTo, flyTo -- MapLibre
+   * memperbarui transform dan menggambar lebih dulu, baru memancarkan
+   * `move`. Jadi splat setiap bingkai digambar dengan kamera milik
+   * bingkai sebelumnya. Di layar itu terlihat sebagai splat yang
+   * tertinggal sedikit di belakang peta lalu menyusul waktu berhenti.
+   *
+   * PERBAIKANNYA. Satu custom layer kosong yang tidak menggambar apa
+   * pun; gunanya hanya supaya MapLibre memanggil prerender() miliknya.
+   * prerender dipanggil DI DALAM lintasan gambar, sesudah transform
+   * bingkai ini final dan sebelum apa pun digambar. Disinkronkan di
+   * situ, kamera three.js selalu persis kamera peta pada bingkai yang
+   * sedang digambar.
+   *
+   * Kenapa bukan sekadar map.on('render') lagi: pendengar dipanggil
+   * menurut urutan pendaftaran, dan plugin sudah mendaftar duluan di
+   * addControl. Pendengar kita akan selalu jalan sesudah plugin
+   * menggambar, yaitu terlambat satu bingkai lagi.
+   *
+   * Jalur ke syncCamera melewati properti privat plugin, jadi
+   * keberadaannya diperiksa dulu. Kalau versi plugin naik dan jalurnya
+   * berubah, layernya tidak dipasang dan splat kembali berperilaku
+   * seperti sebelumnya -- tertinggal, tapi tidak rusak.
+   */
+  _pasangSinkronKamera() {
+    const sinkron = this.control?._mapScene?._cameraSync;
+    if (typeof sinkron?.syncCamera !== 'function') {
+      console.warn('[splat] syncCamera tidak ditemukan; splat akan tertinggal satu bingkai');
+      return false;
+    }
+
+    const ID = 'splat-sinkron-kamera';
+    if (this.map.getLayer(ID)) return true;
+
+    this.map.addLayer({
+      id: ID,
+      type: 'custom',
+      renderingMode: '3d',
+      onAdd() {},
+      prerender() {
+        sinkron.syncCamera();
+      },
+      render() {},
+    });
+    return true;
   }
 
   /** Sembunyikan atau tampilkan splat tanpa membuangnya dari memori. */

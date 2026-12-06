@@ -1,0 +1,118 @@
+/* ===================================================================
+   FONT — dipasang sendiri, tidak lagi diambil dari Google
+
+   Dulu keempat font dimuat dari fonts.googleapis.com. Urutannya jadi
+   panjang: halaman minta CSS ke googleapis, CSS itu menunjuk berkas
+   woff2 di gstatic, baru fontnya tiba. Selama menunggu, peramban
+   sudah menggambar teks dengan font cadangan bawaan sistem -- dan
+   font cadangan itu jauh lebih lebar daripada Barlow Semi Condensed.
+   Akibatnya paragraf terpotong jadi lebih banyak baris, lalu melompat
+   waktu font aslinya datang. Itu yang terlihat seperti "teks
+   menyesuaikan diri" waktu halaman baru dibuka.
+
+   Sekarang berkasnya ada di folder font/ dan disajikan dari server
+   yang sama dengan halamannya, jadi tidak ada lagi perjalanan ke
+   domain lain. Halaman ini juga tetap jalan tanpa internet.
+
+   PERHATIAN SOAL JALUR -- berbeda dengan css/foto.css!
+   url() biasa di dalam src: diselesaikan peramban terhadap LETAK
+   BERKAS CSS INI, jadi '../font/...' memang benar. Yang tidak boleh
+   pakai '../' hanyalah url() yang ditaruh di dalam custom property
+   (--foto-...), karena yang itu diselesaikan terhadap alamat dokumen.
+
+   Hanya potongan latin yang diambil (situs ini berbahasa Indonesia),
+   dan hanya tebal yang benar-benar dipakai:
+     Barlow Semi Condensed  400, 600, 700
+     Playfair Display       400 dan 500 (satu berkas variabel)
+     Space Mono             400, 700
+   Alex Brush dihapus sama sekali karena tidak pernah dipanggil.
+
+   Sumber: Google Fonts, berlisensi SIL Open Font License 1.1.
+   =================================================================== */
+
+@font-face{
+  font-family:'Barlow Semi Condensed';
+  font-style:normal;font-weight:400;font-display:swap;
+  src:url('../font/barlow-semi-condensed-400.woff2') format('woff2');
+}
+@font-face{
+  font-family:'Barlow Semi Condensed';
+  font-style:normal;font-weight:600;font-display:swap;
+  src:url('../font/barlow-semi-condensed-600.woff2') format('woff2');
+}
+@font-face{
+  font-family:'Barlow Semi Condensed';
+  font-style:normal;font-weight:700;font-display:swap;
+  src:url('../font/barlow-semi-condensed-700.woff2') format('woff2');
+}
+
+/* Berkas variabel; satu berkas melayani 400 dan 500 sekaligus. */
+@font-face{
+  font-family:'Playfair Display';
+  font-style:normal;font-weight:400 500;font-display:swap;
+  src:url('../font/playfair-display.woff2') format('woff2');
+}
+
+@font-face{
+  font-family:'Space Mono';
+  font-style:normal;font-weight:400;font-display:swap;
+  src:url('../font/space-mono-400.woff2') format('woff2');
+}
+@font-face{
+  font-family:'Space Mono';
+  font-style:normal;font-weight:700;font-display:swap;
+  src:url('../font/space-mono-700.woff2') format('woff2');
+}
+
+/* -------------------------------------------------------------------
+   FONT CADANGAN YANG UKURANNYA DISAMAKAN
+
+   Jaring pengaman untuk sambungan lambat: kalau woff2-nya belum tiba,
+   peramban memakai font bawaan sistem. size-adjust menyetel lebar
+   font bawaan itu supaya sama persis dengan font aslinya, jadi
+   barisnya patah di tempat yang sama dan tidak ada yang melompat
+   ketika font aslinya akhirnya dipasang.
+
+   Angkanya hasil pengukuran, bukan kira-kira: SELURUH teks yang benar
+   benar ada di halaman ini digambar di kanvas pada 100px dengan kedua
+   font, lalu lebarnya dibandingkan. Diukur dengan teks halaman, bukan
+   kalimat contoh, karena hasilnya berbeda cukup jauh -- kalimat contoh
+   yang banyak angka dan huruf besar memberi 84.34% dan masih
+   menyisakan satu paragraf yang patah di tempat berbeda.
+     Barlow Semi Condensed : Arial       =  85.92%  (3450 huruf teks isi)
+     Playfair Display      : Georgia     = 100.22%  (seluruh judul)
+     Space Mono            : Courier New = 101.98%  (seluruh label)
+   Arial, Georgia dan Courier New dipilih karena ukurannya sama di
+   Windows, macOS maupun Linux -- tidak seperti system-ui, yang
+   berbeda-beda tiap sistem sehingga angkanya tidak bisa dipakai.
+
+   Tinggi naik-turun hurufnya ikut disetel lewat ascent/descent
+   override. Sebagian besar teks memakai line-height berupa angka
+   (1.6, 1.1, dan seterusnya) yang tidak peduli metrik font, tapi
+   label-label kecil -- <label>, <b> nomor induk, tombol "Buka
+   tampilan ini" -- memakai line-height bawaan, dan di situ tinggi
+   kotaknya ditentukan metrik fontnya. Tanpa override, label-label itu
+   3px lebih pendek waktu font cadangan yang dipakai.
+
+   Nilainya dibagi dulu dengan size-adjust, karena size-adjust
+   menskalakan metrik font termasuk yang sudah di-override. Target
+   (diukur dari fontnya sendiri, dalam persen em):
+     Barlow     naik 100%,   turun 20%    -> /0.8592
+     Playfair   naik 108.2%, turun 25.1%  -> /1.0022
+     Space Mono naik 112%,   turun 36.1%  -> /1.0198
+   ------------------------------------------------------------------- */
+@font-face{
+  font-family:'Barlow cadangan';
+  src:local('Arial'),local('Helvetica'),local('Liberation Sans');
+  size-adjust:85.92%;ascent-override:116.39%;descent-override:23.28%;line-gap-override:0%;
+}
+@font-face{
+  font-family:'Playfair cadangan';
+  src:local('Georgia'),local('Times New Roman'),local('Liberation Serif');
+  size-adjust:100.22%;ascent-override:107.96%;descent-override:25.04%;line-gap-override:0%;
+}
+@font-face{
+  font-family:'Mono cadangan';
+  src:local('Courier New'),local('Liberation Mono');
+  size-adjust:101.98%;ascent-override:109.83%;descent-override:35.40%;line-gap-override:0%;
+}

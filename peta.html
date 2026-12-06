@@ -7,9 +7,23 @@
   <meta name="description" content="Digital twin Fakultas Teknik Sipil, Perencanaan, dan Kebumian ITS.">
 
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="icon" href="Perlogoan/logo-its-biru-transparan.png">
+  <link rel="icon" href="LOGO/its.png">
+
+  <!-- Huruf dipasang sendiri, sama dengan beranda. Dua yang menentukan
+       tata letak dimuat lebih dulu supaya tidak menunggu giliran di
+       belakang tema.css. crossorigin wajib pada preload font walau
+       berkasnya satu server; tanpa itu berkasnya diunduh dua kali. -->
+  <link rel="preload" href="font/barlow-semi-condensed-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="font/playfair-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/font.css">
   <link rel="stylesheet" href="css/tema.css">
   <link rel="stylesheet" href="css/style.css">
+
+  <!-- Peralihan antarhalaman. Dipasang di dua-duanya: kalau hanya halaman
+       depan yang punya, perpindahan ke peta terasa separuh jalan — layar
+       menutup rapi lalu peta muncul dengan kedipan putih mentah. -->
+  <link rel="stylesheet" href="css/transisi.css">
+  <script>document.documentElement.classList.add('js');</script>
 
   <!-- maplibre-gl-splat hanya terbit sebagai ESM, jadi dimuat lewat CDN.
 
@@ -26,6 +40,9 @@
   {
     "imports": {
       "maplibre-gl-splat": "https://cdn.jsdelivr.net/npm/maplibre-gl-splat@0.2.9/+esm",
+      "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.15.1/+esm",
+      "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.15.1/ScrollTrigger.js/+esm",
+      "gsap/ScrollToPlugin": "https://cdn.jsdelivr.net/npm/gsap@3.15.1/ScrollToPlugin.js/+esm",
       "https://cdn.jsdelivr.net/npm/three@0.186.1/+esm": "https://cdn.jsdelivr.net/npm/three@0.178.0/+esm",
       "https://cdn.jsdelivr.net/npm/three@0.186.1/addons/loaders/GLTFLoader.js/+esm": "https://cdn.jsdelivr.net/npm/three@0.178.0/addons/loaders/GLTFLoader.js/+esm"
     }
@@ -34,10 +51,12 @@
 </head>
 <body>
 
+  <div class="layar-transisi" aria-hidden="true"></div>
+
   <header class="app-header">
     <a class="app-header__logos" href="index.html" title="Kembali ke halaman depan">
-      <img src="Perlogoan/logo-its-biru-transparan.png" alt="Logo ITS" width="30" height="30">
-      <img class="is-boxed" src="Perlogoan/logo-geomatika.jpg" alt="Logo Teknik Geomatika" width="28" height="28">
+      <img class="logo-its" src="LOGO/its.png" alt="Logo Institut Teknologi Sepuluh Nopember" width="30" height="30">
+      <img class="logo-geo" src="LOGO/geomatika.png" alt="Logo Departemen Teknik Geomatika ITS" width="28" height="28">
     </a>
     <div class="app-header__divider"></div>
     <div class="app-header__title">
@@ -50,12 +69,64 @@
 
   <div id="map"></div>
 
-  <div class="loading" id="loading" hidden>
-    <div class="loading__spin"></div>
-    <div>
-      <div id="loading-text">Memuat splat</div>
-      <div class="loading__detail" id="loading-detail"></div>
+  <!-- Penanda muat. Gambarnya meniru sapuan pemindaian: satu berkas
+       yang berputar dari titik pusat, ditambah cincin yang merambat
+       keluar -- bentuk yang sama dengan cara data ini dikumpulkan.
+       Seluruhnya CSS; tidak ada gambar yang perlu diunduh dulu, yang
+       akan jadi lucu untuk sebuah penanda sedang-mengunduh. -->
+  <div class="loading" id="loading" hidden role="status" aria-live="polite">
+    <div class="pindai" aria-hidden="true">
+      <span class="pindai__sapu"></span>
+      <span class="pindai__cincin"></span>
+      <span class="pindai__cincin"></span>
+      <span class="pindai__cincin"></span>
+      <span class="pindai__titik"></span>
     </div>
+    <div class="loading__teks">
+      <div id="loading-text">Memuat splat</div>
+      <div class="loading__detail"><span id="loading-detail"></span><b id="loading-waktu"></b></div>
+      <div class="loading__bar" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+
+  <!-- Penanda yang melayang di atas peta: nomor tiap gedung dan tombol
+       (i) gedung terpilih. Keduanya DOM, bukan layer MapLibre, karena
+       splat digambar menimpa seluruh layer peta; keterangan lengkapnya di
+       kepala js/infogedung.js, yang juga menghitung posisinya.
+
+       Satu wadah untuk keduanya, dan itu bukan kebetulan: posisi yang
+       dihitung relatif terhadap kanvas peta, bukan terhadap halaman.
+       Wadah ini yang menanggung pergeseran setinggi header, jadi apa pun
+       di dalamnya ikut benar. Penanda (i) sempat jadi saudara wadah ini
+       dan melenceng persis setinggi header. -->
+  <div class="penanda-lapisan" id="penanda-lapisan">
+    <button class="penanda-info" id="penanda-info" type="button" hidden
+            aria-label="Tampilkan informasi gedung">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 10.5v6"/>
+        <path d="M12 7.4v.2"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="popup" id="popup-gedung" hidden role="dialog" aria-modal="true"
+       aria-labelledby="popup-judul">
+    <div class="popup__tirai" data-tirai></div>
+    <article class="popup__kotak">
+      <header class="popup__kepala">
+        <div>
+          <p class="popup__nomor" id="popup-nomor">Gedung nomor —</p>
+          <h2 class="popup__judul" id="popup-judul">—</h2>
+        </div>
+        <button class="icon-btn popup__tutup" id="popup-tutup" type="button" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="popup__foto" id="popup-foto"></div>
+      <dl class="popup__data" id="popup-data"></dl>
+      <p class="note popup__catatan" id="popup-catatan"></p>
+    </article>
   </div>
 
   <aside class="panel" id="panel">
@@ -76,12 +147,18 @@
           <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div class="sect__content">
-          <div class="seg" id="seg-mode" role="group" aria-label="Mode tampilan">
-            <button type="button" data-mode="splat" aria-pressed="true">Splat 3D</button>
-            <button type="button" data-mode="blok" aria-pressed="false">Blok 3D</button>
-            <button type="button" data-mode="2d" aria-pressed="false">2D</button>
+          <div class="seg" id="seg-mode" role="group" aria-label="Tingkat detail">
+            <button type="button" data-mode="lod1" aria-pressed="false">LOD 1</button>
+            <button type="button" data-mode="lod2" aria-pressed="false">LOD 2</button>
+            <button type="button" data-mode="splat" aria-pressed="true">Splatting</button>
           </div>
           <p class="note" id="mode-note">Gaussian splatting hasil pemotretan drone FTSPK.</p>
+
+          <div class="row">
+            <span class="swatch" style="background: var(--accent)"></span>
+            <span class="row__label"><span>Nomor gedung</span><small>label untuk mengisi data gedung</small></span>
+            <label class="switch"><input type="checkbox" id="nomor-nyala" checked><span class="switch__track"></span></label>
+          </div>
 
           <div class="field">
             <div class="field__top">
@@ -121,33 +198,68 @@
       </section>
 
       <!-- 4. Simulasi -->
-      <section class="sect" data-open="false">
+      <section class="sect" data-open="true">
         <button class="sect__head" type="button">
           <h3>Simulasi</h3>
-          <span class="badge">Segera</span>
           <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div class="sect__content">
           <div class="row">
             <span class="swatch" style="background: var(--flood)"></span>
-            <span class="row__label"><span>Genangan banjir</span><small>butuh DEM DEMNAS</small></span>
-            <label class="switch"><input type="checkbox" disabled><span class="switch__track"></span></label>
+            <span class="row__label"><span>Genangan banjir</span><small id="banjir-sub">dihitung dari DTM kampus</small></span>
+            <label class="switch"><input type="checkbox" id="banjir-nyala"><span class="switch__track"></span></label>
           </div>
+
+          <div class="field" id="banjir-atur" hidden>
+            <div class="field__top">
+              <label for="banjir-tinggi">Tinggi muka air</label>
+              <output id="banjir-tinggi-out">0,40 m</output>
+            </div>
+            <input type="range" id="banjir-tinggi" min="0" max="2.5" step="0.05" value="0.4">
+            <p class="note" id="banjir-ringkas">—</p>
+          </div>
+
           <div class="row">
             <span class="swatch" style="background: var(--fire)"></span>
-            <span class="row__label"><span>Zona kebakaran</span><small>butuh tabel skenario</small></span>
-            <label class="switch"><input type="checkbox" disabled><span class="switch__track"></span></label>
+            <span class="row__label"><span>Kebakaran gedung</span><small id="api-sub">pilih gedung dulu</small></span>
+            <label class="switch"><input type="checkbox" id="api-nyala" disabled><span class="switch__track"></span></label>
           </div>
-          <div class="row">
-            <span class="swatch" style="background: var(--evac)"></span>
-            <span class="row__label"><span>Jalur evakuasi</span><small>butuh pgRouting</small></span>
-            <label class="switch"><input type="checkbox" disabled><span class="switch__track"></span></label>
-          </div>
-          <p class="note">Ketiga simulasi dirancang pada Tahap 3. Lihat <code>docs/</code>.</p>
+
+          <p class="note">
+            Model banjirnya bak mandi: tanah yang lebih rendah daripada muka
+            air dianggap tergenang. Tidak ada aliran dan tidak ada gorong
+            gorong, jadi ini memperlihatkan bagian kampus mana yang paling
+            rendah, bukan ramalan banjir.
+          </p>
         </div>
       </section>
 
-      <!-- 5. Info -->
+      <!-- 5. Gedung terpilih -->
+      <section class="sect" data-open="true" id="sect-gedung">
+        <button class="sect__head" type="button">
+          <h3>Gedung</h3>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="sect__content">
+          <p class="note" id="gedung-kosong">Klik kotak sebuah gedung di peta untuk melihat keterangannya.</p>
+
+          <div id="gedung-isi" hidden>
+            <div class="gedung__nama" id="gedung-nama">—</div>
+            <div class="angka">
+              <div class="angka__sel"><small>Tinggi</small><b id="gedung-tinggi">—</b></div>
+              <div class="angka__sel"><small>Tanah</small><b id="gedung-tanah">—</b></div>
+              <div class="angka__sel"><small>Atap</small><b id="gedung-atap">—</b></div>
+            </div>
+            <p class="note" id="gedung-banjir">—</p>
+            <div class="tombol-baris">
+              <button class="tombol-kecil" type="button" id="gedung-info">Informasi gedung</button>
+              <button class="tombol-kecil" type="button" id="gedung-sorot">Dekati gedung ini</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Info -->
       <section class="sect" data-open="false">
         <button class="sect__head" type="button">
           <h3>Info</h3>
@@ -155,13 +267,22 @@
         </button>
         <div class="sect__content">
           <div class="legend">
-            <div class="legend__item"><span class="swatch" style="background: var(--accent)"></span>Bounding box gedung</div>
+            <div class="legend__item"><span class="swatch" style="background: var(--accent)"></span>Kotak pembatas 3D gedung</div>
             <div class="legend__item"><span class="swatch" style="background: var(--flood)"></span>Sungai dan genangan</div>
             <div class="legend__item"><span class="swatch" style="background: var(--evac)"></span>Jalur evakuasi</div>
           </div>
           <p class="note">
-            Data: GeoServer <code>ftspk</code> + PostGIS <code>ftspk_twin</code>.
+            Urutan gambarnya dari bawah: DTM, orthofoto, lalu salah satu
+            dari LOD 1, LOD 2 atau splatting. Tapak dari LOD0, bentuk 3D
+            dan kotak pembatasnya dari LOD2, elevasi tanah dari DTM drone.
+            Orthofoto dan DTM disajikan GeoServer <code>ftspk</code>.
             Splat: <span id="info-splat">belum dimuat</span>.
+          </p>
+          <p class="note">
+            Nama, departemen dan foto tiap gedung diisi tangan di
+            <code>data/gedung-info.json</code>, dibaca ulang setiap kali
+            halaman dimuat. Nyalakan "Nomor gedung" untuk melihat nomor
+            mana yang harus diisi.
           </p>
           <p class="note">
             Splat selalu digambar pada kualitas penuh, di posisi hasil
@@ -175,5 +296,8 @@
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script type="module" src="js/main.js"></script>
+  <!-- Tidak mengimpor apa pun, jadi peralihan tetap bekerja walau peta
+       gagal memuat modulnya. -->
+  <script type="module" src="js/transisi.js"></script>
 </body>
 </html>

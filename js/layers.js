@@ -7,7 +7,8 @@
  * -- bukan mencoba terus setiap kali diklik.
  */
 
-import { LAYERS, urlWfs, urlWms } from './config.js';
+import { LAYERS, urlWfs, urlWms, urlWmts } from './config.js';
+import { SEKAT_DASAR } from './map.js';
 
 export class Layers {
   constructor(map) {
@@ -26,7 +27,7 @@ export class Layers {
     if (!d) return 'galat';
 
     if (aktif && this.status.get(id) === 'kosong') {
-      const ok = d.tipe === 'wms' ? this._tambahWms(d) : await this._tambahWfs(d);
+      const ok = d.tipe === 'wfs' ? await this._tambahWfs(d) : this._tambahRaster(d);
       this.status.set(id, ok ? 'siap' : 'galat');
     }
 
@@ -41,31 +42,61 @@ export class Layers {
   }
 
   _idLayer(d) {
+    if (d.lapis) return d.lapis.map((_, i) => `lyr-${d.id}-${i}`);
     return d.geom === 'line' ? [`lyr-${d.id}`, `lyr-${d.id}-halo`] : [`lyr-${d.id}`];
   }
 
-  _tambahWms(d) {
+  /**
+   * Layer raster, lewat ubin GeoWebCache (wmts) atau gambar per
+   * permintaan (wms). Bedanya cuma di URL-nya; sisanya sama.
+   *
+   * Satu entri bisa berisi beberapa raster bertumpuk lewat `lapis`:
+   * dipakai "Permukaan kampus", yang menumpuk orthofoto di atas DTM di
+   * belakang satu sakelar. Urutan di dalam `lapis` jadi urutan
+   * gambarnya, yang pertama paling bawah.
+   */
+  _tambahRaster(d) {
+    const lapis = d.lapis || [{ typeName: d.typeName, opasitas: 0.85 }];
     try {
-      this.map.addSource(`src-${d.id}`, {
-        type: 'raster',
-        tiles: [urlWms(d.typeName)],
-        tileSize: 256,
-      });
-      this.map.addLayer(
-        {
-          id: `lyr-${d.id}`,
+      lapis.forEach((l, i) => {
+        const nama = d.lapis ? `${d.id}-${i}` : d.id;
+        this.map.addSource(`src-${nama}`, {
           type: 'raster',
-          source: `src-${d.id}`,
-          layout: { visibility: 'none' },
-          paint: { 'raster-opacity': 0.85 },
-        },
-        this._sebelum()
-      );
+          tiles: [d.tipe === 'wmts' ? urlWmts(l.typeName) : urlWms(l.typeName)],
+          tileSize: 256,
+          // Di luar liputan kampus GeoWebCache menjawab "TileOutOfRange",
+          // bukan ubin kosong. Dibatasi di sini supaya MapLibre tidak
+          // memintanya sama sekali.
+          bounds: d.batas,
+          maxzoom: 22,
+        });
+        this.map.addLayer(
+          {
+            id: `lyr-${nama}`,
+            type: 'raster',
+            source: `src-${nama}`,
+            layout: { visibility: 'none' },
+            paint: { 'raster-opacity': l.opasitas ?? 0.85 },
+          },
+          this._sebelum()
+        );
+      });
       return true;
     } catch (err) {
       console.warn(`[layer ${d.id}]`, err.message);
       return false;
     }
+  }
+
+  /**
+   * Nama entri dari nama source, untuk pendengar `error` di main.js.
+   * 'src-permukaan-1' -> 'permukaan'.
+   */
+  idDariSource(sourceId) {
+    const bersih = String(sourceId || '').replace(/^src-/, '');
+    if (this.def(bersih)) return bersih;
+    const tanpaNomor = bersih.replace(/-\d+$/, '');
+    return this.def(tanpaNomor) ? tanpaNomor : null;
   }
 
   async _tambahWfs(d) {
@@ -133,11 +164,18 @@ export class Layers {
     return true;
   }
 
-  /** Sisipkan di bawah layer gedung, supaya bounding box tetap di atas. */
+  /**
+   * Sisipkan di bawah sekat dasar, jadi selalu di bawah gedung, jala
+   * LOD2 dan genangan.
+   *
+   * Dulu di sini ada daftar nama layer gedung dan rasternya disisipkan
+   * sebelum yang pertama ditemukan. Daftar itu ikut basi waktu layer
+   * gedung diganti nama, dan akibatnya tidak kelihatan sebagai galat:
+   * rasternya cuma pindah ke atas blok LOD1, lalu orthofoto tergambar
+   * menimpa gedung-gedungnya. Sekat dasar tidak bisa basi -- ia bagian
+   * dari style peta, dibuat sekali di js/map.js.
+   */
   _sebelum() {
-    for (const id of ['bangunan-bbox', 'bangunan-3d', 'bangunan-fill']) {
-      if (this.map.getLayer(id)) return id;
-    }
-    return undefined;
+    return this.map.getLayer(SEKAT_DASAR) ? SEKAT_DASAR : undefined;
   }
 }

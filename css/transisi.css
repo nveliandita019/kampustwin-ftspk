@@ -1,0 +1,79 @@
+/* ==========================================================================
+   Peralihan antarhalaman — dipakai bersama index.html dan peta.html
+
+   Di proyek ini cuma ada dua halaman, dan satu-satunya jalan di antaranya
+   adalah tombol "Buka peta 3D" dan jalan kembalinya. Kalau peralihannya
+   hanya dipasang di satu sisi, perpindahannya terasa separuh jalan. Jadi
+   berkas ini masuk ke dua-duanya.
+
+   Yang dipakai Parchment #fdfdf7, bukan putih atau hitam: halaman depan
+   berlatar Parchment dan halaman peta berlatar nyaris putih, jadi satu
+   bidang Parchment menyambung keduanya tanpa kedipan gelap di tengah.
+
+   ---------------------------------------------------------------------------
+   KENAPA pudar-masuk-nya CSS dan bukan GSAP
+
+   Lapisan ini menutupi seluruh layar waktu halaman dimuat. Kalau yang
+   menyingkapkannya JavaScript, maka satu kesalahan apa pun di jalur itu —
+   GSAP gagal diunduh, importmap salah, berkas modulnya 404 — meninggalkan
+   halaman tertutup rapat dan pengguna melihat bidang kosong. Karena itu
+   penyingkapannya memakai animasi CSS murni, yang selalu selesai sendiri
+   begitu lembar gaya ini terbaca.
+
+   JavaScript hanya menambah separuh yang tidak genting: menutup layar
+   SEBELUM pindah halaman. Kalau JS mati, tautannya tetap bekerja seperti
+   tautan biasa.
+   ========================================================================== */
+
+.layar-transisi {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #fdfdf7;
+  pointer-events: none;
+  /* Tanpa kelas .js di <html>, lapisan ini tidak pernah terlihat. */
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Keadaan awal waktu JavaScript hidup: menutup, lalu menyingkap sendiri. */
+.js .layar-transisi {
+  opacity: 1;
+  visibility: visible;
+  animation: transisi-singkap 0.55s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes transisi-singkap {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/*
+ * Menutup sebelum pindah. Dipasang js/transisi.js lewat kelas, bukan
+ * gaya sebaris, supaya lamanya tetap satu tempat saja — dan supaya nilai
+ * di sini yang dipakai, bukan angka yang ditulis ulang di JavaScript.
+ *
+ * animation: none mematikan animasi penyingkapan di atas; tanpa itu,
+ * keduanya berebut properti yang sama dan layarnya berkedip.
+ */
+.js .layar-transisi.is-menutup {
+  animation: none;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Hemat gerak: lapisannya tidak dipakai sama sekali. Perpindahan halaman
+   yang berkedip adalah gerak yang tidak diminta, dan di sini ia memang
+   tidak membawa informasi apa pun. */
+@media (prefers-reduced-motion: reduce) {
+  .js .layar-transisi,
+  .js .layar-transisi.is-menutup {
+    animation: none;
+    transition: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+}

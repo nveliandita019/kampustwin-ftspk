@@ -8,6 +8,9 @@ import { LAYERS } from './config.js';
 
 const $ = (sel) => document.querySelector(sel);
 
+/* Pencacah waktu penanda muat; satu saja, dibersihkan di setLoading. */
+let jamMuat = null;
+
 export function initPanel(handlers = {}) {
   pasangAkordeon();
   pasangLipat();
@@ -17,20 +20,53 @@ export function initPanel(handlers = {}) {
 
   const barisLayer = bangunDaftarLayer((id, aktif) => handlers.onLayer?.(id, aktif));
   pasangOpasitas((v) => handlers.onOpacity?.(v));
+  const banjir = pasangBanjir(handlers);
+  const api = pasangApi(handlers);
+
+  $('#gedung-sorot')?.addEventListener('click', () => handlers.onSorotGedung?.());
+  $('#gedung-info')?.addEventListener('click', () => handlers.onInfoGedung?.());
+
+  const nomor = $('#nomor-nyala');
+  nomor?.addEventListener('change', () => handlers.onNomor?.(nomor.checked));
 
   return {
+    ...banjir,
+    ...api,
     setStatus(teks, keadaan = 'siap') {
       const el = $('#status');
       el.dataset.state = keadaan;
       el.querySelector('span').textContent = teks;
     },
 
+    /*
+     * Penanda muat.
+     *
+     * Waktu yang berjalan ikut ditampilkan karena loadSplat() tidak
+     * melaporkan kemajuan sama sekali -- tidak ada persentase jujur
+     * yang bisa ditampilkan, tapi "sudah 6 detik" tetap memberi tahu
+     * pengguna bahwa sesuatu masih bergerak dan belum menggantung.
+     *
+     * Pencacahnya dimatikan rapi setiap kali penanda ditutup. Tanpa
+     * itu, memuat ulang splat berkali-kali akan meninggalkan satu
+     * setInterval hidup untuk tiap pemuatan.
+     */
     setLoading(tampil, teks = 'Memuat splat', detail = '') {
       $('#loading').hidden = !tampil;
-      if (tampil) {
-        $('#loading-text').textContent = teks;
-        $('#loading-detail').textContent = detail;
-      }
+      clearInterval(jamMuat);
+      jamMuat = null;
+
+      if (!tampil) return;
+
+      $('#loading-text').textContent = teks;
+      $('#loading-detail').textContent = detail;
+
+      const mulai = performance.now();
+      const cap = $('#loading-waktu');
+      const tulis = () => {
+        cap.textContent = `${((performance.now() - mulai) / 1000).toFixed(1)} s`;
+      };
+      tulis();
+      jamMuat = setInterval(tulis, 100);
     },
 
     setInfoSplat(teks) {
@@ -65,6 +101,105 @@ export function initPanel(handlers = {}) {
     setModeAktif(mode) {
       terapkanSegmented('#seg-mode', 'mode', mode);
     },
+
+    /** Matikan satu tingkat detail kalau datanya tidak ada. */
+    setModeTersedia(mode, ada, alasan) {
+      const btn = $(`#seg-mode [data-mode="${mode}"]`);
+      if (!btn) return;
+      btn.disabled = !ada;
+      if (!ada) btn.title = alasan || 'data belum tersedia';
+    },
+
+    /**
+     * Isi bagian "Gedung".
+     * @param {object|null} g properti gedung, atau null kalau tidak ada
+     *        yang terpilih.
+     */
+    setGedung(g) {
+      $('#gedung-kosong').hidden = Boolean(g);
+      $('#gedung-isi').hidden = !g;
+
+      const sakelarApi = $('#api-nyala');
+      sakelarApi.disabled = !g;
+      $('#api-sub').textContent = g
+        ? `nyalakan di ${g.nama}`
+        : 'pilih gedung dulu';
+      if (!g) sakelarApi.checked = false;
+
+      if (!g) return;
+      $('#gedung-nama').textContent = g.nama;
+      $('#gedung-tinggi').textContent = `${angka(g.tinggi)} m`;
+      $('#gedung-tanah').textContent = `${angka(g.tanah)} m`;
+      $('#gedung-atap').textContent = `${angka(g.atap)} m`;
+    },
+
+    /** Baris keterangan genangan di gedung terpilih. */
+    setBanjirGedung(teks) {
+      const el = $('#gedung-banjir');
+      if (el) el.textContent = teks;
+    },
+
+    /** Ringkasan sekampus: berapa gedung yang tergenang. */
+    setRingkasBanjir(teks) {
+      const el = $('#banjir-ringkas');
+      if (el) el.textContent = teks;
+    },
+  };
+}
+
+/* Angka Indonesia: koma desimal, tanpa pemisah ribuan yang mengganggu
+   di angka sekecil ini. */
+function angka(v, desimal = 1) {
+  return Number(v).toLocaleString('id-ID', {
+    minimumFractionDigits: desimal,
+    maximumFractionDigits: desimal,
+  });
+}
+
+/* --------------------------------------------------------------- banjir -- */
+
+function pasangBanjir(handlers) {
+  const sakelar = $('#banjir-nyala');
+  const atur = $('#banjir-atur');
+  const geser = $('#banjir-tinggi');
+  const out = $('#banjir-tinggi-out');
+
+  const tulis = () => { out.textContent = `${angka(geser.value, 2)} m`; };
+  tulis();
+
+  sakelar.addEventListener('change', () => {
+    atur.hidden = !sakelar.checked;
+    handlers.onBanjir?.(sakelar.checked, Number(geser.value));
+  });
+
+  /* `input`, bukan `change`: airnya ikut bergerak selama slider masih
+     ditarik, bukan baru melompat waktu dilepas. */
+  geser.addEventListener('input', () => {
+    tulis();
+    handlers.onTinggiBanjir?.(Number(geser.value));
+  });
+
+  return {
+    setBanjirTersedia(ada, alasan) {
+      sakelar.disabled = !ada;
+      if (!ada) {
+        sakelar.checked = false;
+        atur.hidden = true;
+        $('#banjir-sub').textContent = alasan || 'data DTM belum ada';
+      }
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ api -- */
+
+function pasangApi(handlers) {
+  const sakelar = $('#api-nyala');
+  sakelar.addEventListener('change', () => handlers.onApi?.(sakelar.checked));
+  return {
+    setApiAktif(nyala) {
+      sakelar.checked = Boolean(nyala);
+    },
   };
 }
 
@@ -85,11 +220,27 @@ function pasangAkordeon() {
 function pasangLipat() {
   const panel = $('#panel');
   const btn = $('#panel-collapse');
+
+  /* Lebar panel diteruskan ke CSS supaya skala peta di kiri bawah bisa
+     menghindar. Dibaca dari gaya terhitung, bukan ditulis ulang sebagai
+     angka di sini -- kalau --panel-w atau --rail-w diubah di CSS, yang
+     ini ikut tanpa disentuh. */
+  const geser = (lipat) => {
+    const gaya = getComputedStyle(document.documentElement);
+    const lebar = gaya.getPropertyValue(lipat ? '--rail-w' : '--panel-w').trim();
+    const jarak = gaya.getPropertyValue('--sp-5').trim() || '24px';
+    document.documentElement.style.setProperty(
+      '--panel-geser', `calc(${lebar} + ${jarak})`
+    );
+  };
+  geser(false);
+
   btn.addEventListener('click', () => {
     const lipat = !panel.classList.contains('is-collapsed');
     panel.classList.toggle('is-collapsed', lipat);
     btn.setAttribute('aria-expanded', String(!lipat));
     btn.title = lipat ? 'Buka panel' : 'Lipat panel';
+    geser(lipat);
   });
 }
 

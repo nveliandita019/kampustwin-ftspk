@@ -1,0 +1,28 @@
+{
+  "keterangan": "Dihasilkan tools/siapkan-dtm.py. Elevasi 16 bit di kanal R dan G; z = z_min + (R * 256 + G) / 65535 * (z_maks - z_min). Biru 255 = di dalam tapak gedung. Alfa 0 = tanpa data.",
+  "gambar": "data/dtm.png",
+  "lebar": 629,
+  "tinggi": 461,
+  "meter_per_piksel": 1.0,
+  "z_min": 30.164,
+  "z_maks": 40.609,
+  "acuan": 31.809,
+  "sudut": [
+    [
+      112.7911483,
+      -7.2789636
+    ],
+    [
+      112.796841,
+      -7.278941
+    ],
+    [
+      112.7968576,
+      -7.2831121
+    ],
+    [
+      112.7911648,
+      -7.2831347
+    ]
+  ]
+}

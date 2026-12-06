@@ -1,32 +1,44 @@
 /* ==========================================================================
-   KampusTwin FTSPK — tema putih-biru ITS
-   Dipakai bersama oleh beranda (index.html) dan aplikasi peta (peta.html).
+   KampusTwin FTSPK - tema putih-biru ITS, untuk aplikasi peta.
 
-   Biru #0067AE diambil langsung dari piksel logo ITS di
-   Perlogoan/logo-its-biru-transparan.png, bukan ditebak.
+   Dulu berkas ini disebut "dipakai bersama beranda". Itu sudah tidak
+   benar sejak beranda dirombak: index.html membawa tokennya sendiri
+   dan tidak memuat berkas ini sama sekali. Jadi yang dilayani di sini
+   hanya peta.html -- tapi nilainya sengaja disamakan dengan beranda,
+   supaya pindah dari satu halaman ke halaman lain tidak terasa pindah
+   produk.
+
+   Biru #0067AA diambil langsung dari piksel logo ITS di
+   LOGO/its.png, bukan ditebak. #00416B versi gelapnya.
 
    Aturan main: semua garis di halaman ini berwarna biru transparan,
    tidak pernah abu-abu netral. Halaman ini meniru lembar peta/gambar
    teknik, jadi garis adalah informasi, bukan hiasan.
-   ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+   TIDAK ADA @import ke Google Fonts lagi. Dulu ada, dan ia membawa dua
+   masalah sekaligus: satu perjalanan ke domain lain sebelum huruf
+   pertama tergambar, dan @import di dalam CSS itu berantai -- peramban
+   baru tahu harus mengunduhnya setelah tema.css sendiri selesai
+   diunduh. Fontnya sekarang dipasang sendiri lewat css/font.css,
+   keluarga yang sama persis dengan beranda.
+   ========================================================================== */
 
 :root {
   /* -- Biru ITS dan turunannya ------------------------------------------ */
-  --biru: #0067ae;          /* warna resmi logo ITS */
+  --biru: #0067aa;          /* warna resmi logo ITS, sama dgn --biru-hi beranda */
   --biru-terang: #2e90d9;   /* hover, keadaan aktif */
-  --biru-tua: #013a63;      /* judul, tinta pekat */
+  --biru-tua: #00416b;      /* judul, tinta pekat; = --biru beranda */
   --biru-gelap: #01253f;    /* latar paling gelap (footer, tombol) */
   --biru-pucat: #dcebf8;    /* isian lembut */
   --biru-kabut: #eff6fc;    /* permukaan bernada */
 
   /* -- Kertas dan tinta -------------------------------------------------- */
-  --kertas: #fbfcfe;
+  /* Disamakan dengan beranda: --bg, --ink dan --muted di index.html. */
+  --kertas: #f7f9fb;
   --putih: #ffffff;
-  --tinta: #10283a;         /* isi teks, nada navy bukan abu */
-  --tinta-2: #4b6b81;       /* keterangan, label */
-  --tinta-3: #7f99ac;       /* paling redup, bukan untuk isi penting */
+  --tinta: #15232f;         /* isi teks, nada navy bukan abu */
+  --tinta-2: #5a6775;       /* keterangan, label */
+  --tinta-3: #8c98a5;       /* paling redup, bukan untuk isi penting */
 
   /* -- Garis: selalu biru ------------------------------------------------ */
   --garis: rgba(0, 103, 174, 0.16);
@@ -64,13 +76,20 @@
   --ease-keluar: cubic-bezier(0.33, 1, 0.68, 1);
 
   /* -- Huruf -------------------------------------------------------------
-     Newsreader: serif jurnal, untuk judul. Punya sumbu optical size.
-     Plus Jakarta Sans: rancangan Tokotype untuk identitas kota Jakarta,
-     dipakai di sini karena ini proyek Indonesia dan hurufnya modern.
-     JetBrains Mono: HANYA untuk angka sungguhan (koordinat, jumlah splat). */
-  --font-judul: 'Newsreader', 'Iowan Old Style', Georgia, serif;
-  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+     Tiga keluarga yang sama persis dengan beranda, dipasang sendiri di
+     css/font.css. Sebelumnya peta memakai Newsreader / Plus Jakarta
+     Sans / JetBrains Mono -- bagus sendiri-sendiri, tapi membuat peta
+     terbaca sebagai aplikasi lain, bukan lanjutan dari berandanya.
+
+     Keluarga "... cadangan" bukan salah ketik: itu huruf bawaan sistem
+     yang lebarnya sudah disetel sama dengan huruf aslinya, supaya baris
+     tidak patah di tempat berbeda selama huruf webnya belum tiba.
+     Penjelasannya ada di css/font.css.
+
+     Space Mono HANYA untuk angka sungguhan (koordinat, jumlah splat). */
+  --font-judul: 'Playfair Display', 'Playfair cadangan', Georgia, serif;
+  --font-ui: 'Barlow Semi Condensed', 'Barlow cadangan', Arial, sans-serif;
+  --font-mono: 'Space Mono', 'Mono cadangan', 'Courier New', monospace;
 
   color-scheme: light;
   accent-color: var(--biru);

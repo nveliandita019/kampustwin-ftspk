@@ -23,12 +23,16 @@ bukan model LOD, karena itulah data 3D yang tersedia.
 | Posisi splat fix sebagai konstanta, panel geser dicabut | jalan |
 | Peta berhenti menggambar waktu tidak disentuh | jalan |
 | Gerbang bingkai dan rasio piksel dibatasi (teknik SuperSplat) | jalan |
-| Tiga mode tampilan: Splat 3D, Blok 3D, 2D | jalan |
+| Tiga tingkat detail: LOD 1, LOD 2, Gaussian splatting | Selesai |
+| Jala segitiga LOD2 (18.163 segitiga) digambar sendiri dengan WebGL | Selesai |
 | Layer jalan, sungai, elevasi dari GeoServer | jalan, menunggu data dipublikasikan |
-| Klik gedung untuk info departemen | jalan, menunggu footprint didigitasi |
+| Klik gedung, penanda (i), pop-up info dan foto | Selesai, keterangan diisi di data/gedung-info.json |
+| Nomor gedung sebagai label di peta | Selesai |
 | Georeferensi splat (Helmert 7 parameter) | alat siap, menunggu data COLMAP |
-| Bounding box gedung di atas splat | Tahap 2 |
-| Simulasi banjir, kebakaran, jalur evakuasi | Tahap 3 |
+| Kotak pembatas 3D dari LOD2 di atas splat, bisa diklik | Selesai |
+| Simulasi banjir dengan tinggi muka air yang bisa diatur | Selesai |
+| Simulasi kebakaran pada gedung terpilih | Selesai |
+| Jalur evakuasi | Tahap 3 |
 
 ## Techstack
 
@@ -48,14 +52,21 @@ XAMPP atau Live Server. Node hanya dibutuhkan untuk membuat file splat.
 index.html          halaman depan
 peta.html           aplikasi peta 3D
 css/tema.css        warna dan huruf, dipakai kedua halaman
-css/beranda.css     tata letak halaman depan
+css/font.css        huruf lokal, dipakai kedua halaman
+css/foto.css        peta slot foto halaman depan
 css/style.css       tata letak aplikasi peta
 js/                 modul ES, lihat tabel di bawah
 gambar/             foto untuk galeri, sumbernya di gambar/SUMBER.md
-sql/                skrip database PostGIS
-tools/              alat georeferensi splat
+sql/                skrip database PostGIS (jalur lama, belum dipakai lagi)
+tools/              penyiapan data dan georeferensi splat
 geoserver/sld/      style layer untuk GeoServer
+data/lod/           shapefile LOD0, tapak_lod1, lod2, LOD2_BARU; ikut repo
 data/splat/         ftspk-penuh.sog, kualitas penuh, ikut repo
+data/gedung.geojson 63 tapak + tinggi, hasil tools/siapkan-gedung.py
+data/lod2.bin       jala segitiga LOD2, Uint16 terkuantisasi, 319 KB
+data/lod2.json      kotak pembatas 3D + indeks tiap gedung di lod2.bin
+data/gedung-info.json nama, departemen dan foto gedung -- DIISI TANGAN
+data/dtm.png        elevasi tanah sebagai tekstur, untuk simulasi banjir
 Perlogoan/          logo ITS dan Teknik Geomatika
 docs/               blueprint dan laporan
 models/             model glTF, kalau nanti ada LOD 2 dan 3
@@ -74,18 +85,57 @@ models/             model glTF, kalau nanti ada LOD 2 dan 3
 | `js/mercator.js` | faktor skala Mercator dan penjelasan frame plugin |
 | `js/map.js` | init MapLibre, pergantian basemap, gambar seperlunya |
 | `js/splat.js` | pembungkus maplibre-gl-splat |
-| `js/layers.js` | layer WFS dan WMS dari GeoServer |
-| `js/buildings.js` | tiga mode render gedung dan popup |
+| `js/layers.js` | layer WMTS, WMS dan WFS dari GeoServer |
+| `js/buildings.js` | tiga tingkat detail, pilihan gedung, animasi kebakaran |
+| `js/lod2.js` | jala segitiga LOD2 dan kotak pembatas 3D, WebGL sendiri |
+| `js/infogedung.js` | nomor gedung, penanda (i), pop-up info dan foto |
+| `js/banjir.js` | permukaan air WebGL, bentuk genangannya dihitung dari DTM di shader |
 | `js/panel.js` | wiring panel kontrol |
 
 ## Cara menjalankan (lokal)
 
-1. Buat database `ftspk_twin`, jalankan `sql/01_schema.sql` lalu
-   `sql/02_splat_georef.sql`.
-2. Impor data lewat PostGIS Shapefile Import.
-3. Di GeoServer buat workspace `ftspk`, store PostGIS `ftspk_db`, dan
-   publikasikan layer `bangunan`, `jalan`, `sungai`, `elevasi`, serta
-   view `v_bangunan_info`.
+1. Salin data LOD ke tempat yang bisa dibaca layanan GeoServer:
+
+       powershell -ExecutionPolicy Bypass -File tools\salin-data-geoserver.ps1
+
+   Kenapa harus disalin dan tidak dibaca di tempat: ada di kepala skrip
+   itu. Singkatnya, layanan GeoServer berjalan sebagai NetworkService
+   dan tidak berhak membaca apa pun di dalam folder profil Anda.
+
+   Shapefile-nya sudah ikut repo, di `data/lod/`, jadi langkah ini jalan
+   begitu selesai clone. Yang tidak ikut hanya rasternya: `DTM.tif`
+   139 MB dan `ORTHO.tif` 173 MB, dua-duanya di atas batas keras 100 MB
+   per berkas milik GitHub. Minta keduanya lewat drive kelompok, taruh
+   di satu folder, lalu sebutkan foldernya:
+
+       powershell -ExecutionPolicy Bypass -File tools\salin-data-geoserver.ps1 -Raster D:\data
+
+   Tanpa raster itu skripnya tetap selesai dan hampir seluruh peta tetap
+   hidup -- LOD1, LOD2, splat, simulasi banjir, info gedung. Yang belum
+   muncul hanya satu: layer **Permukaan kampus** (DTM + orthofoto).
+
+2. Siapkan berkas turunannya, lalu terbitkan ke GeoServer:
+
+       python -X utf8 tools/siapkan-ortho.py    # orthofoto siap sajian
+       python -X utf8 tools/siapkan-gedung.py   # data/gedung.geojson
+       python -X utf8 tools/siapkan-lod2.py     # data/lod2.bin + gedung-info.json
+       python -X utf8 tools/siapkan-dtm.py      # data/dtm.png + dtm.json
+       python -X utf8 tools/terbitkan-geoserver.py
+
+   Urutannya mengikat: siapkan-lod2.py membaca elevasi tanah tiap gedung
+   dari data/gedung.geojson, jadi siapkan-gedung.py harus lebih dulu.
+   siapkan-lod2.py juga membuat data/gedung-info.json kalau belum ada,
+   dan tidak pernah menimpa isian yang sudah ada di situ.
+
+   Keempat skrip pertama butuh rasterio, pyshp, pyproj dan Pillow.
+   Masing-masing menjelaskan di kepalanya kenapa datanya perlu diolah
+   dulu dan bukan dipakai apa adanya.
+
+3. Nyalakan proxy GeoServer: blok `ProxyPass /geoserver` sudah ada di
+   `httpd.conf` XAMPP, tapi Apache harus di-restart sekali dari XAMPP
+   Control Panel. Tanpa itu layer rasternya diblokir CORS. Lihat
+   keterangan `GEOSERVER` di `js/config.js`.
+
 4. Splat-nya sudah ada: `data/splat/ftspk-penuh.sog` ikut repo, jadi
    tidak ada yang perlu disalin. Hanya kalau Anda mau mengekspor ulang
    modelnya, salin `splatftspk.sog` dari drive kelompok ke akar proyek
@@ -112,9 +162,12 @@ semuanya pucat, di atas hitam semuanya terbaca seperti instrumen.
 Halaman depan tugasnya satu: membuat orang percaya kembaran ini
 sungguhan, lalu memasukkannya ke peta.
 
-Karena itu `css/beranda.css` **tidak** menyentuh `css/tema.css`. Tema
-itu dipakai bersama halaman peta, dan menggelapkannya akan menjatuhkan
-peta. Semua token gelap hanya berlaku di dalam `body.gelap`.
+Karena itu halaman depan **tidak** menyentuh `css/tema.css`. Tema itu
+dipakai halaman peta, dan menggelapkannya akan menjatuhkan peta. Gaya
+halaman depan ditulis sebaris di dalam `index.html`, jadi tidak ada
+lembar gaya bersama yang bisa ikut tergeser. Yang keluar dari berkas
+itu hanya dua: `css/font.css` untuk huruf dan `css/foto.css` untuk
+nama berkas fotonya.
 
 | Peran | Huruf | Alasan |
 | --- | --- | --- |
@@ -333,7 +386,7 @@ disadari pemiliknya, dan halaman ini tetap harus hidup di laptop
 tersebut. Yang dikurangi hanya jarak dan lamanya: tidak ada lagi yang
 meluncur jauh, semuanya selesai cepat, dan tidak ada satu pun isi yang
 tertinggal tak terlihat. Angkanya terkumpul di satu tempat, di
-`:root` paling atas `css/beranda.css`.
+`:root` paling atas `index.html`.
 
 Penyingkapan saat gulir baru dinyalakan setelah `<html>` mendapat kelas
 `js`. Kalau JavaScript mati, kelasnya tidak pernah terpasang dan seluruh
@@ -368,8 +421,8 @@ parameter dari COLMAP) tetap ada di `tools/`.
 
 Pilihan Penuh/Ringan di panel sudah dicabut. Yang tampil selalu berkas
 penuh, jumlah dan susunan gaussian-nya persis sama dengan hasil export
-SuperSplat. `data/splat/ftspk-ringan.sog` tidak dipakai lagi dan boleh
-dihapus dari drive kelompok.
+SuperSplat. `data/splat/ftspk-ringan.sog` sudah dihapus dari proyek dan
+boleh dihapus dari drive kelompok juga.
 
 Alasannya: berat gambarnya bukan ditentukan jumlah gaussian. Lihat
 bagian berikut.

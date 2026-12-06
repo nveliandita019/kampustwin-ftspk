@@ -1,0 +1,91 @@
+{
+  "_catatan": [
+    "Daftar slot foto halaman depan. Satu slot = satu tempat di index.html,",
+    "ditandai atribut data-slot pada <img>-nya.",
+    "",
+    "Jangan menyunting index.html dengan tangan untuk mengganti foto. Pakai:",
+    "    ganti-foto.bat                      (lihat daftar slot)",
+    "    ganti-foto.bat <slot> <berkas-baru> (ganti satu slot)",
+    "",
+    "Perintah itu yang menyalin berkasnya, membaca ukuran aslinya, dan",
+    "memperbarui atribut width/height di index.html. Atribut itu bukan",
+    "hiasan: ia yang menahan tata letak supaya tidak melompat waktu foto",
+    "selesai dimuat. Kalau fotonya diganti tanpa memperbaruinya, halaman",
+    "akan tersentak setiap kali dibuka.",
+    "",
+    "Tiap slot memegang berkasnya sendiri, tidak ada yang dipakai berdua.",
+    "Itu disengaja: kalau dua slot berbagi satu berkas, mengganti yang satu",
+    "diam-diam mengganti yang lain juga.",
+    "",
+    "Ukuran tidak dicatat di berkas ini. Ia selalu dibaca dari berkas",
+    "fotonya sendiri, supaya tidak ada dua sumber kebenaran yang bisa",
+    "berselisih.",
+    "",
+    "Kolom sumber wajib diisi kalau fotonya diganti. gambar/SUMBER.md yang",
+    "memegang keterangan lisensinya, dan kaki index.html menunjuk ke sana.",
+    "",
+    "Fotonya harus terang dan bercahaya alami. Acuan Samara menyebut \"bright, natural, sunlit environments\", dan sistem warnanya terang sepenuhnya — foto malam atau foto gelap akan berkelahi dengan latar Parchment, bukan duduk di atasnya."
+  ],
+  "slot": {
+    "hero": {
+      "berkas": "halaman-kampus.jpg",
+      "pakai": "Foto hero selebar halaman di paling atas, berparalaks. Pita kepala menumpang di atasnya.",
+      "nisbah": "2:1 atau lebih lebar — fotonya dipotong setinggi 78vh",
+      "sumber": "Laman resmi Teknik Geomatika ITS"
+    },
+    "kampus-utama": {
+      "berkas": "gedung-contoh.jpg",
+      "pakai": "Bagian \"Satu kampus, diukur bukan digambar\" — foto di sebelah kanan teks, berparalaks",
+      "nisbah": "4:3",
+      "sumber": "Laman resmi PWK ITS — salinan dari gedung-pwk.jpg"
+    },
+    "gedung-contoh": {
+      "berkas": "survei-gedung.jpg",
+      "pakai": "Bagian \"Tiap gedung punya berkasnya sendiri\" — foto di sebelah kiri teks, berparalaks",
+      "nisbah": "4:3",
+      "sumber": "Laman resmi Teknik Geomatika ITS — salinan dari total-station.jpg"
+    },
+    "band-kampus": {
+      "berkas": "laboratorium.jpg",
+      "pakai": "Pita foto selebar halaman antara simulasi dan departemen, berparalaks",
+      "nisbah": "2:1 atau lebih lebar",
+      "sumber": "Laman resmi Teknik Lingkungan ITS"
+    },
+    "dep-sipil": {
+      "berkas": "lab-beton-sipil.jpg",
+      "pakai": "Kartu departemen Teknik Sipil",
+      "nisbah": "16:10",
+      "sumber": "Laman resmi Teknik Sipil ITS — sudah dipotong, lihat SUMBER.md"
+    },
+    "dep-arsitektur": {
+      "berkas": "pameran-arsitektur.jpg",
+      "pakai": "Kartu departemen Arsitektur",
+      "nisbah": "16:10",
+      "sumber": "Laman resmi Arsitektur ITS"
+    },
+    "dep-lingkungan": {
+      "berkas": "lab-lingkungan.jpg",
+      "pakai": "Kartu departemen Teknik Lingkungan",
+      "nisbah": "16:10",
+      "sumber": "Laman resmi Teknik Lingkungan ITS — salinan dari laboratorium.jpg"
+    },
+    "dep-pwk": {
+      "berkas": "gedung-pwk.jpg",
+      "pakai": "Kartu departemen Perencanaan Wilayah dan Kota",
+      "nisbah": "16:10",
+      "sumber": "Laman resmi PWK ITS"
+    },
+    "dep-geomatika": {
+      "berkas": "total-station.jpg",
+      "pakai": "Kartu departemen Teknik Geomatika",
+      "nisbah": "16:10",
+      "sumber": "Laman resmi Teknik Geomatika ITS"
+    },
+    "dep-geofisika": {
+      "berkas": "lapangan-geofisika.jpg",
+      "pakai": "Kartu departemen Teknik Geofisika",
+      "nisbah": "16:10",
+      "sumber": "Laman resmi Teknik Geofisika ITS"
+    }
+  }
+}

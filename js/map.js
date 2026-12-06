@@ -35,6 +35,12 @@ const BASEMAP = {
   satelit: {
     tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
     tileSize: 256,
+    // Di atas zoom 18 Esri tidak punya citra di sini dan mengirim ubin
+    // abu-abu bertulisan "Map data not yet available". Dibatasi di sini
+    // supaya MapLibre membesarkan ubin zoom 18 yang terakhir ada --
+    // buram, tapi tetap citra, dan tidak ada tulisan yang muncul di
+    // tengah kampus waktu didekati.
+    maxzoom: 18,
     attribution: 'Citra © Esri, Maxar, Earthstar Geographics',
   },
   osm: {
@@ -77,6 +83,14 @@ function rasioPiksel() {
 /** Urutan ini juga jadi urutan layer di peta, jadi basemap selalu paling bawah. */
 const URUTAN = ['terang', 'gelap', 'satelit', 'osm'];
 
+/**
+ * Batas antara raster dasar dan segala yang 3D.
+ *
+ * Raster GeoServer disisipkan SEBELUM layer ini, sisanya sesudah.
+ * Keterangannya di tempat layer ini dibuat, di buatPeta().
+ */
+export const SEKAT_DASAR = 'sekat-dasar';
+
 export function buatPeta(container = 'map') {
   const sources = {};
   const layers = [];
@@ -100,6 +114,27 @@ export function buatPeta(container = 'map') {
     });
   }
 
+  /*
+   * Jangkar urutan layer. Tidak menggambar apa-apa.
+   *
+   * Semua yang ditambahkan saat jalan harus masuk di tempat yang tepat:
+   * raster GeoServer di bawah segalanya, gedung dan jala LOD2 di atasnya.
+   * Sebelum ada jangkar ini, js/layers.js menyisipkan rasternya "sebelum
+   * layer gedung pertama yang ada", dan daftar nama itu ikut basi setiap
+   * kali layer gedung diganti nama -- yang persis terjadi: rasternya
+   * tersisip DI ATAS blok LOD1, jadi orthofoto tergambar menimpa gedung
+   * dan gedungnya tampak tembus pandang.
+   *
+   * Dengan jangkar, aturannya tidak bisa salah lagi: raster selalu
+   * sebelum 'sekat-dasar', sisanya selalu sesudah.
+   */
+  layers.push({
+    id: SEKAT_DASAR,
+    type: 'background',
+    layout: { visibility: 'none' },
+    paint: { 'background-color': 'rgba(0,0,0,0)' },
+  });
+
   const map = new maplibregl.Map({
     container,
     center: PUSAT,
@@ -114,7 +149,7 @@ export function buatPeta(container = 'map') {
      * mendapat apa-apa dari situ. Viewer SuperSplat juga membuat
      * device-nya dengan antialias: false.
      *
-     * Harganya: tepi gedung di mode Blok 3D jadi lebih bergerigi. Itu
+     * Harganya: tepi gedung di mode LOD 1 jadi lebih bergerigi. Itu
      * ditukar sadar dengan peta yang lancar waktu diseret.
      */
     antialias: false,

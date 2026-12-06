@@ -45,3 +45,30 @@
 #
 #   ProxyPass        /geoserver http://localhost:8080/geoserver
 #   ProxyPassReverse /geoserver http://localhost:8080/geoserver
+
+# ---------------------------------------------------------------------
+# Jangan biarkan peramban menebak sendiri kapan berkas ini basi.
+#
+# Apache mengirim Last-Modified tapi tidak Cache-Control, dan dalam
+# keadaan itu peramban boleh memakai salinan lamanya tanpa bertanya
+# sama sekali ke server. Akibatnya nyata di proyek ini: css/foto.css
+# pernah disajikan waktu semua slot fotonya masih kosong, lalu salinan
+# itu terus dipakai meski berkasnya sudah berisi -- halaman tampak
+# tanpa foto padahal fotonya ada.
+#
+# Hal yang sama mengenai foto di gambar/beranda/: mengganti foto di
+# sana memang disengaja memakai nama berkas yang sama, jadi tanpa
+# aturan ini foto baru tidak akan pernah muncul.
+#
+# "no-cache" bukan berarti tidak disimpan. Salinannya tetap disimpan,
+# hanya saja peramban wajib bertanya dulu. Kalau belum berubah, Apache
+# menjawab 304 tanpa mengirim isinya -- jadi hampir tanpa biaya.
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^(hero|menu|tentang|akses|detail|detail-lebar|dep-.+|fitur-.+|model-.+)\.(jpg|jpeg|png|webp)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

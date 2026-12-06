@@ -1,0 +1,653 @@
+{
+  "_contoh": {
+    "nama": "Gedung Teknik Geomatika",
+    "departemen": "Teknik Geomatika",
+    "fungsi": "Kuliah, laboratorium, administrasi departemen",
+    "tahun": "1996",
+    "lantai": "3",
+    "keterangan": "Satu alinea bebas. Tampil di bagian bawah pop-up.",
+    "foto": [
+      {
+        "berkas": "gambar/gedung/geomatika-depan.jpg",
+        "keterangan": "Tampak depan dari jalan utama"
+      },
+      {
+        "berkas": "gambar/gedung/geomatika-lab.jpg",
+        "keterangan": "Laboratorium fotogrametri"
+      }
+    ]
+  },
+  "_petunjuk": "Keterangan gedung yang diisi tangan. Dibaca js/buildings.js setiap kali halaman peta dimuat, jadi cukup sunting berkas ini lalu muat ulang -- tidak perlu menjalankan skrip apa pun. Kuncinya nomor gedung; nyalakan \"Nomor gedung\" di panel peta untuk melihat nomor mana yang mana. Isi \"foto\" dengan daftar {\"berkas\": \"gambar/gedung/namafile.jpg\", \"keterangan\": \"...\"}; berkas yang tidak ada akan dilewati diam-diam. Baris \"_acuan\" ditulis ulang tools/siapkan-lod2.py dan boleh diabaikan, dan \"_contoh\" di atas memperlihatkan bentuk isiannya yang lengkap.",
+  "gedung": {
+    "1": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 19.3 m, alas sekitar 47 x 15 m, titik tengah -7.27988, 112.79242"
+    },
+    "2": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.9 m, alas sekitar 74 x 37 m, titik tengah -7.27966, 112.79275"
+    },
+    "3": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 13.2 m, alas sekitar 25 x 17 m, titik tengah -7.27980, 112.79292"
+    },
+    "4": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 16.1 m, alas sekitar 33 x 26 m, titik tengah -7.28009, 112.79289"
+    },
+    "5": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 20.4 m, alas sekitar 77 x 58 m, titik tengah -7.28017, 112.79338"
+    },
+    "6": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.6 m, alas sekitar 49 x 36 m, titik tengah -7.28025, 112.79303"
+    },
+    "7": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 20.1 m, alas sekitar 55 x 17 m, titik tengah -7.28050, 112.79361"
+    },
+    "8": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.9 m, alas sekitar 75 x 60 m, titik tengah -7.28084, 112.79355"
+    },
+    "9": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.8 m, alas sekitar 15 x 15 m, titik tengah -7.28039, 112.79402"
+    },
+    "10": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.5 m, alas sekitar 4 x 3 m, titik tengah -7.28047, 112.79405"
+    },
+    "11": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 19.3 m, alas sekitar 42 x 18 m, titik tengah -7.28058, 112.79409"
+    },
+    "12": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 20.8 m, alas sekitar 44 x 75 m, titik tengah -7.28099, 112.79407"
+    },
+    "13": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 28.0 m, alas sekitar 62 x 64 m, titik tengah -7.28143, 112.79452"
+    },
+    "14": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 17.0 m, alas sekitar 39 x 14 m, titik tengah -7.27966, 112.79406"
+    },
+    "15": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.3 m, alas sekitar 17 x 32 m, titik tengah -7.27971, 112.79440"
+    },
+    "16": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.5 m, alas sekitar 10 x 4 m, titik tengah -7.27961, 112.79428"
+    },
+    "17": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 16.4 m, alas sekitar 11 x 9 m, titik tengah -7.28005, 112.79446"
+    },
+    "18": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.0 m, alas sekitar 13 x 40 m, titik tengah -7.28012, 112.79462"
+    },
+    "19": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.3 m, alas sekitar 56 x 18 m, titik tengah -7.27998, 112.79493"
+    },
+    "20": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 22.0 m, alas sekitar 55 x 19 m, titik tengah -7.27996, 112.79554"
+    },
+    "21": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 26.5 m, alas sekitar 67 x 74 m, titik tengah -7.28058, 112.79538"
+    },
+    "22": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 23.6 m, alas sekitar 19 x 59 m, titik tengah -7.27955, 112.79583"
+    },
+    "23": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 7.5 m, alas sekitar 6 x 16 m, titik tengah -7.28000, 112.79523"
+    },
+    "24": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 6.1 m, alas sekitar 67 x 23 m, titik tengah -7.28047, 112.79599"
+    },
+    "25": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.8 m, alas sekitar 56 x 49 m, titik tengah -7.28076, 112.79601"
+    },
+    "26": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.9 m, alas sekitar 39 x 18 m, titik tengah -7.28062, 112.79642"
+    },
+    "27": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 11.4 m, alas sekitar 31 x 23 m, titik tengah -7.28110, 112.79554"
+    },
+    "28": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 17.8 m, alas sekitar 46 x 45 m, titik tengah -7.28101, 112.79524"
+    },
+    "29": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 11.7 m, alas sekitar 20 x 19 m, titik tengah -7.28101, 112.79540"
+    },
+    "30": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.1 m, alas sekitar 18 x 19 m, titik tengah -7.28103, 112.79436"
+    },
+    "31": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 2.8 m, alas sekitar 21 x 24 m, titik tengah -7.28094, 112.79442"
+    },
+    "32": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 15.2 m, alas sekitar 30 x 29 m, titik tengah -7.28086, 112.79447"
+    },
+    "33": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 17.9 m, alas sekitar 13 x 9 m, titik tengah -7.28065, 112.79435"
+    },
+    "34": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 16.4 m, alas sekitar 20 x 20 m, titik tengah -7.28114, 112.79433"
+    },
+    "35": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 9.1 m, alas sekitar 20 x 20 m, titik tengah -7.28104, 112.79463"
+    },
+    "36": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 9.8 m, alas sekitar 11 x 5 m, titik tengah -7.28012, 112.79538"
+    },
+    "37": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 3.6 m, alas sekitar 4 x 4 m, titik tengah -7.28013, 112.79545"
+    },
+    "38": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.9 m, alas sekitar 56 x 12 m, titik tengah -7.27941, 112.79460"
+    },
+    "39": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.4 m, alas sekitar 15 x 14 m, titik tengah -7.28051, 112.79329"
+    },
+    "40": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 9.6 m, alas sekitar 10 x 15 m, titik tengah -7.28081, 112.79310"
+    },
+    "41": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 10.9 m, alas sekitar 9 x 9 m, titik tengah -7.28089, 112.79307"
+    },
+    "42": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 11.6 m, alas sekitar 13 x 14 m, titik tengah -7.28094, 112.79306"
+    },
+    "43": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 12.4 m, alas sekitar 25 x 25 m, titik tengah -7.28110, 112.79322"
+    },
+    "44": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 8.2 m, alas sekitar 10 x 10 m, titik tengah -7.28124, 112.79348"
+    },
+    "45": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 13.6 m, alas sekitar 7 x 7 m, titik tengah -7.28122, 112.79352"
+    },
+    "46": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 7.8 m, alas sekitar 12 x 12 m, titik tengah -7.28125, 112.79342"
+    },
+    "47": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 9.7 m, alas sekitar 9 x 9 m, titik tengah -7.28011, 112.79215"
+    },
+    "48": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 15.8 m, alas sekitar 13 x 15 m, titik tengah -7.27990, 112.79362"
+    },
+    "49": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 35.2 m, alas sekitar 64 x 64 m, titik tengah -7.28162, 112.79552"
+    },
+    "50": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.9 m, alas sekitar 94 x 95 m, titik tengah -7.28252, 112.79466"
+    },
+    "51": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 18.3 m, alas sekitar 93 x 23 m, titik tengah -7.27913, 112.79382"
+    },
+    "52": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 16.2 m, alas sekitar 79 x 17 m, titik tengah -7.27914, 112.79229"
+    },
+    "53": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 11.4 m, alas sekitar 19 x 15 m, titik tengah -7.27911, 112.79275"
+    },
+    "54": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 2.4 m, alas sekitar 6 x 5 m, titik tengah -7.27983, 112.79333"
+    },
+    "55": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 6.7 m, alas sekitar 28 x 14 m, titik tengah -7.27913, 112.79578"
+    },
+    "56": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 2.2 m, alas sekitar 9 x 10 m, titik tengah -7.27934, 112.79552"
+    },
+    "57": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 25.1 m, alas sekitar 13 x 14 m, titik tengah -7.28192, 112.79563"
+    },
+    "58": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 11.1 m, alas sekitar 38 x 40 m, titik tengah -7.28216, 112.79586"
+    },
+    "59": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 8.3 m, alas sekitar 35 x 35 m, titik tengah -7.28223, 112.79564"
+    },
+    "60": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 13.4 m, alas sekitar 51 x 45 m, titik tengah -7.28251, 112.79542"
+    },
+    "61": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 7.1 m, alas sekitar 10 x 10 m, titik tengah -7.28156, 112.79519"
+    },
+    "62": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 8.9 m, alas sekitar 6 x 6 m, titik tengah -7.28152, 112.79524"
+    },
+    "63": {
+      "nama": "",
+      "departemen": "",
+      "fungsi": "",
+      "tahun": "",
+      "lantai": "",
+      "keterangan": "",
+      "foto": [],
+      "_acuan": "tinggi 7.5 m, alas sekitar 22 x 22 m, titik tengah -7.27976, 112.79605"
+    }
+  }
+}

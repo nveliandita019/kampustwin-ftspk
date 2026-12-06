@@ -4,7 +4,14 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Data besar jangan di-commit, simpan di drive kelompok.
+# Raster jangan di-commit. DTM.tif 139 MB dan ORTHO.tif 173 MB, dua-duanya
+# di atas batas keras 100 MB per berkas milik GitHub, jadi push-nya memang
+# akan ditolak. Keduanya lewat drive kelompok.
+#
+# Shapefile-nya sebaliknya IKUT git, di data/lod (2,5 MB untuk LOD0,
+# tapak_lod1, lod2 dan LOD2_BARU). Itu sumber tunggal dari mana seluruh
+# isi data/ lainnya dibuat ulang: tanpa shapefile-nya, siapa pun yang
+# clone tidak bisa menjalankan satu pun skrip di tools/.
 data/*.tif
 data/*.zip
 
@@ -34,6 +41,40 @@ data/*.zip
 # Knowledge graph graphify. Bisa dibuat ulang dengan /graphify, dan
 # .graphify_python berisi path absolut komputer masing-masing.
 graphify-out/
+
+# Skill taste (design-taste-frontend). 39 MB dalam 1.631 berkas, dan
+# hampir semuanya aset: foto, objek, ikon, scene. Terlalu berat untuk
+# ikut tiap clone.
+#
+# Yang dikecualikan seluruh direktorinya, bukan cuma assets/. Kalau
+# cuma asetnya yang dibuang, yang ter-commit adalah skill setengah
+# jadi: SKILL.md menyuruh mulai dari assets/starter.html, dan berkas
+# itu tidak ada. Lebih jujur tidak ikut sama sekali.
+#
+# Versinya sudah dipin di skills-lock.json, jadi siapa pun memasang
+# ulang yang persis sama dengan satu perintah:
+#
+#     npx skills install
+#
+# Dua baris, karena dua jalur. Yang terpasang sekarang ada di
+# .claude/skills/, tapi `skills install` memulihkannya ke
+# .agents/skills/ lalu menautkannya ke Claude Code. Keduanya dibuang.
+#
+# Skill lain (ponytail, ui-ux-pro-max, frontend-design) tetap ikut git
+# karena ukurannya kecil.
+.claude/skills/design-taste-frontend/
+.agents/skills/design-taste-frontend/
+
+# Cadangan foto yang diganti ganti-foto.bat. Berisi berkas lama dengan
+# cap waktu, supaya penggantian apa pun bisa dibatalkan. Itu cadangan di
+# komputer masing-masing, bukan isi proyek, dan kalau ikut git tiap foto
+# yang pernah diganti akan tersimpan selamanya di riwayat.
+#
+# Dua baris karena arsipnya pernah pindah. Yang dipakai sekarang yang
+# kedua, di sebelah folder foto halaman depan; yang pertama sisa sistem
+# lama waktu foto beranda masih campur di gambar/.
+gambar/arsip/
+gambar/beranda/arsip/
 
 # Artefak Python
 __pycache__/
