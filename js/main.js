@@ -18,7 +18,7 @@ import { initPanel } from './panel.js';
 
 const CATATAN_MODE = {
   lod1: 'Blok beratap rata dari tapak LOD0, tinggi diukur dari bentuk 3D LOD2.',
-  lod2: 'Bentuk 3D LOD2 bertekstur foto drone, 34 gedung. Sisanya hanya kotak pembatas.',
+  lod2: 'Bentuk 3D LOD2 bertekstur foto drone, 34 gedung. Arahkan kursor untuk menyorot satu gedung.',
   splat: 'Gaussian splatting hasil pemotretan drone FTSPK.',
 };
 
@@ -185,9 +185,9 @@ function setMode(v) {
   buildings.setMode(v);
   splat.setTampil(v === 'splat');
 
-  /* Di mode splat, air dan kotak 3D digambar di lintasan sesudah splat;
-     kalau tidak, keduanya tertutup rapat. Keterangan panjangnya ada di
-     _pasangLintasanSplat() milik js/banjir.js. */
+  /* Di mode splat, air dan sorotan gedung digambar di lintasan sesudah
+     splat; kalau tidak, keduanya tertutup rapat. Keterangan panjangnya
+     ada di _pasangLintasanSplat() milik js/banjir.js. */
   banjir.setDiAtasSplat(v === 'splat');
   lod2.setDiAtasSplat(v === 'splat');
 
@@ -286,8 +286,8 @@ map.on('load', async () => {
 
   if (await splat.siapkan()) {
     /* Harus sesudah addControl milik splat: pendengar `render` dipanggil
-       menurut urutan pendaftaran, dan kotak 3D baru bisa digambar di
-       atas splat kalau pendengarnya didaftarkan belakangan. */
+       menurut urutan pendaftaran, dan sorotan gedung baru bisa digambar
+       di atas splat kalau pendengarnya didaftarkan belakangan. */
     lod2.pasangLintasanSplat();
     await splat.muat();
   }

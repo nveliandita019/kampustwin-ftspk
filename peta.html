@@ -267,21 +267,20 @@
         </button>
         <div class="sect__content">
           <div class="legend">
-            <div class="legend__item"><span class="swatch" style="background: var(--accent)"></span>Kotak pembatas 3D gedung</div>
+            <div class="legend__item"><span class="swatch" style="background: var(--accent)"></span>Gedung yang ditunjuk kursor</div>
             <div class="legend__item"><span class="swatch" style="background: var(--flood)"></span>Sungai dan genangan</div>
             <div class="legend__item"><span class="swatch" style="background: var(--evac)"></span>Jalur evakuasi</div>
           </div>
           <p class="note">
             Urutan gambarnya dari bawah: orthofoto, lalu salah satu dari
             LOD 1, LOD 2 atau splatting. Tapak dari LOD0, bentuk 3D dan
-            kotak pembatasnya dari LOD2, elevasi tanah dari DTM drone.
+            elevasi gedung dari LOD2, elevasi tanah dari DTM drone.
             Mode LOD 2 menampilkan 34 gedung bertekstur foto drone.
+            Arahkan kursor ke sebuah gedung dan gedung itu saja yang
+            menyala, mengikuti bentuk atap dan dindingnya sendiri.
             Dua puluh sembilan gedung lain belum punya versi bertekstur
-            dan di mode ini hanya tampil sebagai kotak pembatas &mdash;
-            tetap bisa diklik, dan bentuk 3D-nya ada di LOD 1 dan
-            splatting. Jala LOD2 lama tidak ikut digambar karena
-            berasal dari survei yang berbeda dan menembus gedung
-            berfoto di sebelahnya.
+            dan di mode ini baru terlihat saat ditunjuk; bentuk 3D-nya
+            ada di LOD 1 dan splatting, dan ketiganya tetap bisa diklik.
             Orthofoto-nya tile statis di dalam repo
             (<code>data/tile/</code>, zoom 15&ndash;20), jadi halaman ini
             lengkap tanpa memasang apa pun. Tiga layer vektor di panel

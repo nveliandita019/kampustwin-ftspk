@@ -65,7 +65,8 @@ data/tile/          orthofoto jadi tile XYZ statis, zoom 15-20, 2,9 MB
 data/splat/         ftspk-penuh.sog, kualitas penuh, ikut repo
 data/gedung.geojson 63 tapak + tinggi, hasil tools/siapkan-gedung.py
 data/lod2.bin       jala segitiga LOD2 polos, 63 gedung, cadangan; 319 KB
-data/lod2.json      kotak pembatas 3D + elevasi tiap gedung, dipakai semua mode
+data/lod2.json      kotak pembatas 3D + elevasi tiap gedung; tidak digambar,
+                    dipakai untuk uji klik dan penempatan nomor gedung
 data/lod2-tekstur.* jala berfoto 34 gedung + dua atlas WebP, 3,6 MB
 data/gedung-info.json nama, departemen dan foto gedung -- DIISI TANGAN
 data/dtm.png        elevasi tanah sebagai tekstur, untuk simulasi banjir
@@ -89,7 +90,7 @@ models/             model glTF, kalau nanti ada LOD 2 dan 3
 | `js/splat.js` | pembungkus maplibre-gl-splat |
 | `js/layers.js` | layer WMTS, WMS dan WFS dari GeoServer |
 | `js/buildings.js` | tiga tingkat detail, pilihan gedung, animasi kebakaran |
-| `js/lod2.js` | jala segitiga LOD2 (polos dan bertekstur foto) dan kotak pembatas 3D, WebGL sendiri |
+| `js/lod2.js` | jala segitiga LOD2 (polos dan bertekstur foto) dan sorotan gedung, WebGL sendiri |
 | `js/infogedung.js` | nomor gedung, penanda (i), pop-up info dan foto |
 | `js/banjir.js` | permukaan air WebGL, bentuk genangannya dihitung dari DTM di shader |
 | `js/panel.js` | wiring panel kontrol |
@@ -179,8 +180,9 @@ atau shapefile LOD yang diperbarui.
    mendatar dan 6 m tegak pada gedung yang sama. Digambar bersamaan,
    blok polos menembus dinding dan atap gedung berfoto di sebelahnya.
 
-   Jadi 29 gedung tidak punya bentuk 3D di mode LOD 2; yang tampil
-   hanya kotak pembatas dan nomornya, dan ketiganya tetap bisa diklik.
+   Jadi 29 gedung tidak punya bentuk berfoto di mode LOD 2; yang tampil
+   hanya nomornya, sampai kursor diarahkan ke situ -- lalu jala
+   polosnya muncul sebagai sorotan. Ketiganya tetap bisa diklik.
    Bentuk 3D-nya ada di mode LOD 1 dan di splatting. Kalau
    `data/lod2-tekstur.*` tidak ada sama sekali, `lod2.bin` digambar
    seperti dulu, lengkap 63 gedung.

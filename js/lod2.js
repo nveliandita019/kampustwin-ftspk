@@ -50,30 +50,21 @@ const WARNA_JALA = [0.231, 0.482, 0.816];
 const WARNA_SOROT = [1.0, 0.820, 0.400];
 const WARNA_PILIH = [1.0, 0.698, 0.251];
 
-const WARNA_KOTAK = [0.424, 0.737, 1.0];
-
 /*
- * Rusuk kotak selalu setebal 1 piksel: gl.lineWidth di atas 1 sudah lama
- * tidak dijalankan peramban mana pun. Jadi yang bisa diatur cuma
- * opasitasnya, dan di atas orthofoto yang ramai garis setipis itu perlu
- * cukup pekat untuk terbaca -- diuji di layar, 0,16 praktis tak terlihat.
- */
-const ALFA_KOTAK_DIAM = 0.38;
-const ALFA_KOTAK_SOROT = 1.0;
-
-/*
- * Gedung yang ditunjuk atau terpilih dapat tambahan: keenam bidang
- * kotaknya ikut diisi, sangat tipis.
+ * Seberapa pekat sorotan gedung yang ditunjuk atau terpilih.
  *
- * Alasannya sama seperti di atas. Rusuk 1 piksel yang menyala sudah
- * benar tapi masih mudah terlewat di antara 63 kotak lain; bidang isi
- * yang tipis memberi massa pada kotaknya tanpa menutupi splat
- * fotorealistik atau jala LOD2 di dalamnya. Hanya satu atau dua kotak
- * yang pernah terisi sekaligus, jadi tidak ada risiko kampus tertutup
- * kabut -- yang persis jadi masalah pada rancangan sebelumnya, waktu
- * ke-63 kotaknya diisi fill-extrusion translusen.
+ * Sorotan itu jala LOD2 gedung itu sendiri, digambar ulang berwarna di
+ * atas dirinya, jadi bentuknya mengikuti atap dan dindingnya -- bukan
+ * kotak pembatas seperti dulu.
+ *
+ * Pekatnya tidak sama di dua keadaan, dan itu memang dibiarkan. Kalau
+ * jalanya sendiri sedang tergambar, uji kedalaman cuma meloloskan
+ * permukaan terdepannya: satu kali campur, 0,30. Kalau tidak, uji
+ * kedalaman dimatikan dan sisi depan serta sisi belakang sama-sama
+ * lolos: dua kali campur, 0,51. Yang kedua memang perlu lebih pekat,
+ * karena di sana sorotannya satu-satunya yang menandai gedung itu ada.
  */
-const ALFA_ISI_SOROT = 0.1;
+const ALFA_SOROTAN = 0.3;
 
 /* Seberapa banyak warna sorot dicampurkan ke jala bertekstur. 0,35
    cukup untuk menandai gedung yang ditunjuk di antara 33 gedung
@@ -147,28 +138,25 @@ void main() {
   gl_FragColor = vec4(mix(foto, u_warna, u_campur), 1.0);
 }`;
 
-const VERT_KOTAK = `
+/* Warna rata beropasitas, dipakai menggambar ulang jala satu gedung
+   sebagai sorotan. Warnanya sudah dikali alfa di sini karena
+   blending-nya premultiplied. */
+const VERT_SOROTAN = `
 precision highp float;
 attribute vec3 a_pos;
 uniform mat4 u_matrix;
 void main() { gl_Position = u_matrix * vec4(a_pos, 1.0); }`;
 
-const FRAG_KOTAK = `
+const FRAG_SOROTAN = `
 precision highp float;
 uniform vec3 u_warna;
 uniform float u_alfa;
 void main() { gl_FragColor = vec4(u_warna * u_alfa, u_alfa); }`;
 
-/* Dua belas rusuk kubus sebagai pasangan indeks sudut. Sudutnya
-   dinomori dengan bit: bit 0 = x, bit 1 = y, bit 2 = z. */
-const RUSUK = [
-  [0, 1], [1, 3], [3, 2], [2, 0],   // alas
-  [4, 5], [5, 7], [7, 6], [6, 4],   // tutup
-  [0, 4], [1, 5], [2, 6], [3, 7],   // tiang
-];
-
-/* Keenam bidang sisi kubus, penomoran sudut yang sama. Dipakai dua kali:
-   mengisi kotak yang disorot, dan menguji klik di cariDiTitik(). */
+/* Keenam bidang sisi kotak pembatas, sudutnya dinomori dengan bit:
+   bit 0 = x, bit 1 = y, bit 2 = z. Kotaknya sendiri tidak pernah
+   digambar lagi, tapi siluetnya masih dipakai menguji klik di
+   cariDiTitik(). */
 const BIDANG = [
   [0, 1, 3, 2], [4, 5, 7, 6],
   [0, 1, 5, 4], [2, 3, 7, 6],
@@ -189,7 +177,6 @@ export class Lod2 {
     this.gedung = new Map();      // id -> keterangan dari lod2.json
 
     this._jalaTampil = false;
-    this._kotakTampil = true;
     this._diAtasSplat = false;
     this._pascaTerpasang = false;
 
@@ -204,11 +191,9 @@ export class Lod2 {
     this._asalMerc = null;
     this._gl = null;
     this._progJala = null;
-    this._progKotak = null;
+    this._progSorotan = null;
     this._bufJala = null;
     this._bufNormal = null;
-    this._bufKotak = null;
-    this._bufKotakIsi = null;
     this._lok = {};
 
     /* Jala bertekstur. Melengkapi jala polos, tidak menggantikannya:
@@ -254,13 +239,11 @@ export class Lod2 {
       this._posisi = this._keMercator(mentah);
       this._normal = this._hitungNormal(this._posisi);
 
-      /* Sebelum _susunKotak(): kotak pembatas gedung yang berfoto
-         diambil dari jala berfotonya, yang tingginya sedikit berbeda
-         dari jala polos. Kalau dibalik urutannya, kotaknya akan
-         memotong atap yang digambar. */
+      /* Di sini kotak pembatas gedung yang berfoto diambil ulang dari
+         jala berfotonya, yang tingginya sedikit berbeda dari jala
+         polos. Kotaknya tidak pernah digambar, tapi penanda nomor
+         gedung dan uji klik sama-sama membacanya. */
       await this._muatTekstur();
-
-      this._kotakTitik = this._susunKotak();
 
       this._pasangLayer();
       this.siap = true;
@@ -456,42 +439,35 @@ export class Lod2 {
     return n;
   }
 
-  /**
-   * Simpul kotak tiap gedung: 24 untuk rusuknya (12 garis) dan 36 untuk
-   * bidang isinya (12 segitiga). Urutannya menurut nomor gedung, jadi
-   * gedung ke-i selalu ada di offset i * 24 dan i * 36.
-   */
-  _susunKotak() {
-    this._urutanKotak = [...this.gedung.keys()].sort((a, b) => a - b);
-    const n = this._urutanKotak.length;
-    const garis = new Float32Array(n * RUSUK.length * 2 * 3);
-    const isi = new Float32Array(n * BIDANG.length * 6 * 3);
-    let tg = 0;
-    let ti = 0;
+  /** Nomor gedung urut naik, dihitung sekali. */
+  _urutan() {
+    if (!this._urutanId) this._urutanId = [...this.gedung.keys()].sort((a, b) => a - b);
+    return this._urutanId;
+  }
 
-    for (const id of this._urutanKotak) {
-      const g = this.gedung.get(id);
-      const [lon0, lat0, lon1, lat1] = g.kotak;
-      const sudut = [];
-      for (let b = 0; b < 8; b++) {
-        const lon = (b & 1) ? lon1 : lon0;
-        const lat = (b & 2) ? lat1 : lat0;
-        sudut.push(this._titik(lon, lat, (b & 4) ? g.z1 : g.z0));
+  /**
+   * Rentang segitiga milik satu gedung, berikut buffer tempatnya.
+   *
+   * Dua sumber, dan yang dipilih harus yang BENAR-BENAR tergambar di
+   * layar: gedung berfoto diambil dari jala berteksturnya, sisanya dari
+   * jala polos. Kedua jala itu dua survei yang berbeda dan berselisih
+   * sampai 5 m, jadi menyorot gedung berfoto memakai jala polos akan
+   * menaruh sorotannya lima meter dari gedungnya.
+   *
+   * Satu gedung bisa punya lebih dari satu rentang: di model
+   * bertekstur, delapan gedung terpecah jadi dua atau tiga bagian.
+   */
+  _bagianJala(id) {
+    const keluar = [];
+    if (this._bufTekstur && this.bertekstur.has(id)) {
+      for (const b of this.metaTekstur.bagian) {
+        if (b.id === id) keluar.push([this._bufTekstur, b.mulai, b.jumlah]);
       }
-      for (const [a, b] of RUSUK) {
-        for (const s of [sudut[a], sudut[b]]) {
-          garis[tg++] = s[0]; garis[tg++] = s[1]; garis[tg++] = s[2];
-        }
-      }
-      for (const [a, b, c, d] of BIDANG) {
-        for (const k of [a, b, c, a, c, d]) {
-          const s = sudut[k];
-          isi[ti++] = s[0]; isi[ti++] = s[1]; isi[ti++] = s[2];
-        }
-      }
+      if (keluar.length) return keluar;
     }
-    this._kotakIsiTitik = isi;
-    return garis;
+    const g = this.gedung.get(id);
+    if (this._bufJala && g && g.jumlah) keluar.push([this._bufJala, g.mulai, g.jumlah]);
+    return keluar;
   }
 
   /**
@@ -523,7 +499,7 @@ export class Lod2 {
       onAdd(_map, gl) {
         diri._gl = gl;
         diri._progJala = program(gl, VERT_JALA, FRAG_JALA);
-        diri._progKotak = program(gl, VERT_KOTAK, FRAG_KOTAK);
+        diri._progSorotan = program(gl, VERT_SOROTAN, FRAG_SOROTAN);
 
         diri._lok = {
           jalaPos: gl.getAttribLocation(diri._progJala, 'a_pos'),
@@ -531,10 +507,10 @@ export class Lod2 {
           jalaMatriks: gl.getUniformLocation(diri._progJala, 'u_matrix'),
           jalaWarna: gl.getUniformLocation(diri._progJala, 'u_warna'),
           jalaOpasitas: gl.getUniformLocation(diri._progJala, 'u_opasitas'),
-          kotakPos: gl.getAttribLocation(diri._progKotak, 'a_pos'),
-          kotakMatriks: gl.getUniformLocation(diri._progKotak, 'u_matrix'),
-          kotakWarna: gl.getUniformLocation(diri._progKotak, 'u_warna'),
-          kotakAlfa: gl.getUniformLocation(diri._progKotak, 'u_alfa'),
+          sorotanPos: gl.getAttribLocation(diri._progSorotan, 'a_pos'),
+          sorotanMatriks: gl.getUniformLocation(diri._progSorotan, 'u_matrix'),
+          sorotanWarna: gl.getUniformLocation(diri._progSorotan, 'u_warna'),
+          sorotanAlfa: gl.getUniformLocation(diri._progSorotan, 'u_alfa'),
         };
 
         diri._bufJala = gl.createBuffer();
@@ -545,18 +521,10 @@ export class Lod2 {
         gl.bindBuffer(gl.ARRAY_BUFFER, diri._bufNormal);
         gl.bufferData(gl.ARRAY_BUFFER, diri._normal, gl.STATIC_DRAW);
 
-        diri._bufKotak = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, diri._bufKotak);
-        gl.bufferData(gl.ARRAY_BUFFER, diri._kotakTitik, gl.STATIC_DRAW);
-
-        diri._bufKotakIsi = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, diri._bufKotakIsi);
-        gl.bufferData(gl.ARRAY_BUFFER, diri._kotakIsiTitik, gl.STATIC_DRAW);
-
-        /* Ketiganya tidak dipakai lagi sesudah masuk GPU; sekitar 1,3 MB
-           di heap JS kalau dibiarkan menetap sampai halaman ditutup.
-           Sudut kotak untuk penanda (i) dan untuk uji klik dihitung
-           ulang dari lod2.json, bukan dibaca dari buffer ini. */
+        /* Tidak dipakai lagi sesudah masuk GPU; sekitar 1,1 MB di heap
+           JS kalau dibiarkan menetap sampai halaman ditutup. Sudut
+           kotak untuk penanda (i) dan untuk uji klik dihitung ulang
+           dari lod2.json, bukan dibaca dari buffer ini. */
         if (diri._tekPosisi) {
           diri._progTekstur = program(gl, VERT_TEKSTUR, FRAG_TEKSTUR);
           Object.assign(diri._lok, {
@@ -584,8 +552,6 @@ export class Lod2 {
 
         diri._posisi = null;
         diri._normal = null;
-        diri._kotakTitik = null;
-        diri._kotakIsiTitik = null;
       },
 
       render(gl, args) {
@@ -609,11 +575,9 @@ export class Lod2 {
 
       onRemove(_map, gl) {
         gl.deleteProgram(diri._progJala);
-        gl.deleteProgram(diri._progKotak);
+        gl.deleteProgram(diri._progSorotan);
         gl.deleteBuffer(diri._bufJala);
         gl.deleteBuffer(diri._bufNormal);
-        gl.deleteBuffer(diri._bufKotak);
-        gl.deleteBuffer(diri._bufKotakIsi);
         if (diri._progTekstur) {
           gl.deleteProgram(diri._progTekstur);
           gl.deleteBuffer(diri._bufTekstur);
@@ -623,7 +587,7 @@ export class Lod2 {
           diri._progTekstur = null;
         }
         diri._progJala = null;
-        diri._progKotak = null;
+        diri._progSorotan = null;
       },
     }, this._sebelum());
   }
@@ -668,7 +632,7 @@ export class Lod2 {
       this._gambarJala(gl);
       this._gambarTekstur(gl);
     }
-    if (this._kotakTampil) this._gambarKotak(gl);
+    this._gambarSorotan(gl);
   }
 
   /**
@@ -716,7 +680,7 @@ export class Lod2 {
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
 
-    for (const id of this._urutanKotak) {
+    for (const id of this._urutan()) {
       const g = this.gedung.get(id);
       if (!g.jumlah) continue;
       gl.uniform3fv(lok.jalaWarna, this._warna(id));
@@ -774,49 +738,71 @@ export class Lod2 {
     return WARNA_JALA;
   }
 
-  _gambarKotak(gl) {
+  /**
+   * Sorotan gedung yang ditunjuk atau terpilih: jala LOD2 gedung itu
+   * sendiri, digambar ulang berwarna di atas dirinya.
+   *
+   * Menggantikan kotak pembatas yang dulu digambar untuk ke-63 gedung
+   * sepanjang waktu. Kotak itu salah dua kali: bentuknya balok,
+   * sementara gedungnya beratap pelana dan berdenah L; dan 63 balok
+   * sekaligus menutupi orthofoto dan splat yang justru ingin dilihat.
+   * Sekarang nol gedung tersorot sampai kursor menunjuk salah satunya.
+   *
+   * Tidak ada geometri baru untuk ini. Kedua buffer jala sudah ada di
+   * GPU berikut rentang per gedungnya, jadi menyorot satu gedung cuma
+   * menggambar ulang rentangnya dengan program berwarna rata.
+   *
+   * Kedalaman diuji HANYA kalau jala itu sendiri ikut tergambar di
+   * bingkai ini -- yaitu mode LOD 2 dan gedungnya punya foto. Di situ
+   * uji kedalaman berguna: sorotannya berhenti tepat di permukaan yang
+   * terlihat dan tidak menembus tetangga di depannya.
+   *
+   * Di luar itu uji kedalaman dimatikan, dan itu bukan kemalasan.
+   * Diukur: jala polos gedung 34 ada 600 simpul dan letaknya di balik
+   * gedung 13 yang berfoto, karena lod2.shp dan LOD2_BARU adalah dua
+   * survei yang berselisih sampai 5 m. Dengan uji kedalaman menyala,
+   * menyorot gedung 34 tidak menghasilkan satu piksel pun -- gedung 13
+   * sudah menulis kedalaman di depannya. Di mode LOD 1 dan splatting
+   * masalahnya sama: yang menulis kedalaman di sana bukan jala ini.
+   * Sorotan yang tak kelihatan sama saja dengan tidak ada sorotan,
+   * jadi di keadaan itu ia digambar menembus.
+   *
+   * Kedalaman tidak pernah DITULIS, supaya layer MapLibre mana pun
+   * yang menggambar sesudah layer ini tidak ikut terpotong oleh
+   * sorotan yang sebenarnya cuma warna.
+   */
+  _gambarSorotan(gl) {
+    const disorot = [...new Set([this._pilih, this._sorot].filter((v) => v != null))];
+    if (!disorot.length) return;
+
     const lok = this._lok;
-    gl.useProgram(this._progKotak);
-    gl.uniformMatrix4fv(lok.kotakMatriks, false, this._matriksLokal);
+    gl.useProgram(this._progSorotan);
+    gl.uniformMatrix4fv(lok.sorotanMatriks, false, this._matriksLokal);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.CULL_FACE);
-    gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    /* Tidak menulis kedalaman, baik untuk isi maupun untuk rusuk: kalau
-       menulis, sisi jauh sebuah kotak akan menutupi sisi dekatnya
-       sendiri, dan kotak yang seharusnya tembus pandang jadi balok. */
     gl.depthMask(false);
+    gl.enableVertexAttribArray(lok.sorotanPos);
 
-    /* Bidang isi lebih dulu, hanya untuk yang disorot. */
-    const disorot = [this._pilih, this._sorot].filter((v) => v != null);
-    if (disorot.length) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this._bufKotakIsi);
-      gl.enableVertexAttribArray(lok.kotakPos);
-      gl.vertexAttribPointer(lok.kotakPos, 3, gl.FLOAT, false, 0, 0);
-      const SIMPUL_ISI = BIDANG.length * 6;
-      for (const id of new Set(disorot)) {
-        const i = this._urutanKotak.indexOf(id);
-        if (i < 0) continue;
-        gl.uniform3fv(lok.kotakWarna, this._warna(id));
-        gl.uniform1f(lok.kotakAlfa, ALFA_ISI_SOROT);
-        gl.drawArrays(gl.TRIANGLES, i * SIMPUL_ISI, SIMPUL_ISI);
+    for (const id of disorot) {
+      const tergambar = this._jalaTampil && this._bufTekstur && this.bertekstur.has(id);
+      if (tergambar) gl.enable(gl.DEPTH_TEST);
+      else gl.disable(gl.DEPTH_TEST);
+
+      gl.uniform3fv(lok.sorotanWarna, this._warna(id));
+      gl.uniform1f(lok.sorotanAlfa, ALFA_SOROTAN);
+      for (const [buf, mulai, jumlah] of this._bagianJala(id)) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.vertexAttribPointer(lok.sorotanPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, mulai, jumlah);
       }
     }
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, this._bufKotak);
-    gl.enableVertexAttribArray(lok.kotakPos);
-    gl.vertexAttribPointer(lok.kotakPos, 3, gl.FLOAT, false, 0, 0);
-
-    const SIMPUL = RUSUK.length * 2;
-    for (let i = 0; i < this._urutanKotak.length; i++) {
-      const id = this._urutanKotak[i];
-      const terang = id === this._pilih || id === this._sorot;
-      gl.uniform3fv(lok.kotakWarna, terang ? this._warna(id) : WARNA_KOTAK);
-      gl.uniform1f(lok.kotakAlfa, terang ? ALFA_KOTAK_SOROT : ALFA_KOTAK_DIAM);
-      gl.drawArrays(gl.LINES, i * SIMPUL, SIMPUL);
-    }
+    /* Dikembalikan supaya lintasan sesudah ini -- dan layer MapLibre
+       berikutnya -- tidak mewarisi uji kedalaman yang mati. */
+    gl.enable(gl.DEPTH_TEST);
   }
 
   /* ----------------------------------------------------------- setel -- */
@@ -826,14 +812,6 @@ export class Lod2 {
     tampil = Boolean(tampil);
     if (tampil === this._jalaTampil) return;
     this._jalaTampil = tampil;
-    this.bangunkan();
-  }
-
-  /** Tampilkan atau sembunyikan kotak pembatasnya. */
-  setKotak(tampil) {
-    tampil = Boolean(tampil);
-    if (tampil === this._kotakTampil) return;
-    this._kotakTampil = tampil;
     this.bangunkan();
   }
 
@@ -952,7 +930,7 @@ export class Lod2 {
     let pilihan = null;
     let terdekat = Infinity;
 
-    for (const id of this._urutanKotak || []) {
+    for (const id of this._urutan()) {
       const s = this._sudutLayar(id);
       if (!s) continue;
       if (!kenaSiluet(s, px, py)) continue;

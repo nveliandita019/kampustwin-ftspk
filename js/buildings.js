@@ -59,6 +59,31 @@ const TINGGI = ['coalesce', ['to-number', ['get', 'tinggi']], 10];
 
 const SEMUA_LAYER = ['bangunan-3d'];
 
+/*
+ * Warna gedung LOD 1 menurut tingginya. Dipisah jadi tetapan karena
+ * sorotan kursor menyusun ulang warnanya tiap kali gedung yang
+ * ditunjuk berubah.
+ *
+ * Sorotan mode LOD 1 memang harus lewat sini, tidak bisa menumpang
+ * sorotan jala di js/lod2.js. Layer lod2 dipasang DI BAWAH
+ * 'bangunan-3d', jadi apa pun yang digambarnya akan tertimpa ekstrusi
+ * MapLibre yang menyusul -- diuji di layar, sorotannya hilang sama
+ * sekali. Bentuknya pun akan salah: yang tergambar di mode ini blok
+ * ekstrusi berdasar tapak, bukan jala LOD2 yang beratap pelana.
+ *
+ * Warnanya sengaja sama dengan WARNA_SOROT dan WARNA_PILIH di
+ * js/lod2.js, dan dengan garis 'pilih-sorot' di bawah, supaya ketiga
+ * mode memakai bahasa warna yang sama.
+ */
+const WARNA_LOD1 = [
+  'interpolate', ['linear'], TINGGI,
+  4, '#2a5f9e',
+  14, '#2f6fd0',
+  28, '#4b8ae0',
+];
+const SOROT_LOD1 = '#ffd166';
+const PILIH_LOD1 = '#ffb240';
+
 /* Tinggi lidah api maksimum di atas atap, meter. Dibuat sependek ini
    dengan sengaja: diekstrusi dari tapak gedung, lidah api setinggi
    tujuh meter pada gedung selebar 40 m terbaca sebagai balok jingga
@@ -162,12 +187,7 @@ export class Buildings {
       paint: {
         // Gedung tinggi sedikit lebih terang. Tanpa gradasi ini seluruh
         // kampus jadi satu bidang biru dan bentuknya tidak terbaca.
-        'fill-extrusion-color': [
-          'interpolate', ['linear'], TINGGI,
-          4, '#2a5f9e',
-          14, '#2f6fd0',
-          28, '#4b8ae0',
-        ],
+        'fill-extrusion-color': WARNA_LOD1,
         'fill-extrusion-height': TINGGI,
         /*
          * Buram, bukan 0,92 seperti dulu.
@@ -303,7 +323,32 @@ export class Buildings {
     if (id === this._sorot) return;
     this._sorot = id;
     this.lod2?.setSorot(id);
+    this._warnaiLod1();
     this.bangunkan();
+  }
+
+  /**
+   * Warnai ulang ekstrusi LOD 1: gedung yang ditunjuk dan yang terpilih
+   * dibedakan, sisanya tetap biru menurut tinggi.
+   *
+   * Satu setPaintProperty untuk seluruh layer, bukan feature-state per
+   * gedung. Sumbernya GeoJSON 63 fitur yang sudah ada di memori, jadi
+   * menyusun ulang satu ekspresi 'case' jauh lebih murah daripada
+   * menambah promoteId dan mengurus state tiap fitur -- dan ia bekerja
+   * tanpa menyentuh sumber datanya sama sekali.
+   */
+  _warnaiLod1() {
+    if (!this.map.getLayer('bangunan-3d')) return;
+    const bagian = [];
+    if (this.terpilih != null) bagian.push(['==', ['get', 'id'], this.terpilih], PILIH_LOD1);
+    if (this._sorot != null && this._sorot !== this.terpilih) {
+      bagian.push(['==', ['get', 'id'], this._sorot], SOROT_LOD1);
+    }
+    this.map.setPaintProperty(
+      'bangunan-3d',
+      'fill-extrusion-color',
+      bagian.length ? ['case', ...bagian, WARNA_LOD1] : WARNA_LOD1
+    );
   }
 
   /** Tampilkan hanya yang dipakai mode ini. */
@@ -323,6 +368,7 @@ export class Buildings {
     if (id === this.terpilih) return;
     this.terpilih = id ?? null;
     this.lod2?.setPilih(this.terpilih);
+    this._warnaiLod1();
 
     if (this.terpilih == null) {
       this.map.getSource(SRC_PILIH)?.setData(kosong());
