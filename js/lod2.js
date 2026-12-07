@@ -606,7 +606,29 @@ export class Lod2 {
     if (this._kotakTampil) this._gambarKotak(gl);
   }
 
+  /**
+   * Jala polos dari lod2.bin, 63 gedung, tanpa foto.
+   *
+   * TIDAK digambar sama sekali kalau jala bertekstur ada, dan itu bukan
+   * soal selera. Kedua jala berasal dari dua survei yang berbeda --
+   * lod2.shp dan LOD2_BARU -- dan diukur, keduanya berselisih sampai
+   * 5 m mendatar dan 6 m tegak pada gedung yang sama. Digambar
+   * bersamaan, blok polos menembus dinding dan atap gedung berfoto di
+   * sebelahnya; itulah rupa "hancur" yang muncul di layar, bukan
+   * kerusakan pada salah satu modelnya.
+   *
+   * Akibatnya 29 gedung tidak punya bentuk 3D di mode LOD 2. Kotak
+   * pembatasnya tetap digambar, jadi ketiganya tetap bisa diklik,
+   * bernomor, dan membuka pop-up. Bentuk 3D-nya ada di mode LOD 1 dan
+   * di splatting.
+   *
+   * Kalau jala berteksturnya tidak ada -- misalnya baru clone dan
+   * belum menjalankan tools/siapkan-lod2-tekstur.py -- yang polos
+   * digambar seperti dulu, lengkap 63 gedung. Jadi halaman ini tidak
+   * pernah kehilangan mode LOD 2 sama sekali.
+   */
   _gambarJala(gl) {
+    if (this.metaTekstur) return;
     const lok = this._lok;
     gl.useProgram(this._progJala);
     gl.uniformMatrix4fv(lok.jalaMatriks, false, this._matriks);
@@ -632,11 +654,6 @@ export class Lod2 {
     for (const id of this._urutanKotak) {
       const g = this.gedung.get(id);
       if (!g.jumlah) continue;
-      /* Yang punya foto digambar _gambarTekstur(). Menggambar keduanya
-         berarti dua permukaan berimpit di kedalaman yang nyaris sama,
-         dan hasilnya z-fighting: bercak foto dan bercak biru berkedip
-         bergantian tiap kali kamera bergeser sedikit. */
-      if (this.bertekstur.has(id)) continue;
       gl.uniform3fv(lok.jalaWarna, this._warna(id));
       gl.drawArrays(gl.TRIANGLES, g.mulai, g.jumlah);
     }

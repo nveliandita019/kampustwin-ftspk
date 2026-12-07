@@ -64,8 +64,8 @@ data/lod/           shapefile LOD0, tapak_lod1, lod2, LOD2_BARU; ikut repo
 data/tile/          orthofoto jadi tile XYZ statis, zoom 15-20, 2,9 MB
 data/splat/         ftspk-penuh.sog, kualitas penuh, ikut repo
 data/gedung.geojson 63 tapak + tinggi, hasil tools/siapkan-gedung.py
-data/lod2.bin       jala segitiga LOD2, Uint16 terkuantisasi, 319 KB
-data/lod2.json      kotak pembatas 3D + indeks tiap gedung di lod2.bin
+data/lod2.bin       jala segitiga LOD2 polos, 63 gedung, cadangan; 319 KB
+data/lod2.json      kotak pembatas 3D + elevasi tiap gedung, dipakai semua mode
 data/lod2-tekstur.* jala berfoto 34 gedung + dua atlas WebP, 3,6 MB
 data/gedung-info.json nama, departemen dan foto gedung -- DIISI TANGAN
 data/dtm.png        elevasi tanah sebagai tekstur, untuk simulasi banjir
@@ -115,8 +115,8 @@ sudah ikut repo:
 | --- | --- |
 | Orthofoto kampus | `data/tile/`, tile statis zoom 15-20 |
 | LOD 1 | `data/gedung.geojson` |
-| LOD 2 | `data/lod2.bin` + `data/lod2.json` |
-| Tekstur foto 34 gedung | `data/lod2-tekstur.bin` + dua atlas `.webp` |
+| LOD 2, bertekstur foto | `data/lod2-tekstur.bin` + dua atlas `.webp` |
+| Kotak pembatas, nomor, klik | `data/lod2.json` |
 | Gaussian splatting | `data/splat/ftspk-penuh.sog` |
 | Simulasi banjir | `data/dtm.png` |
 | Nomor dan info gedung | `data/gedung-info.json` |
@@ -171,9 +171,19 @@ atau shapefile LOD yang diperbarui.
    JPEG, 24 MB) yang tidak ikut repo. Minta lewat drive kelompok,
    lalu sebutkan foldernya dengan `--sumber`. Ia membaca
    `data/gedung.geojson`, jadi `siapkan-gedung.py` harus lebih dulu.
-   Liputannya 34 dari 63 gedung; 29 sisanya tetap digambar polos
-   dari `lod2.bin`, dan itu memang disengaja -- memakai model
-   bertekstur sendirian akan melenyapkan 29 gedung dari mode LOD 2.
+   Liputannya 34 dari 63 gedung.
+
+   Begitu berkas ini ada, jala LOD2 polos dari `lod2.bin` TIDAK lagi
+   digambar di mode LOD 2. Keduanya berasal dari survei yang berbeda
+   -- `lod2.shp` dan `LOD2_BARU` -- dan diukur, berselisih sampai 5 m
+   mendatar dan 6 m tegak pada gedung yang sama. Digambar bersamaan,
+   blok polos menembus dinding dan atap gedung berfoto di sebelahnya.
+
+   Jadi 29 gedung tidak punya bentuk 3D di mode LOD 2; yang tampil
+   hanya kotak pembatas dan nomornya, dan ketiganya tetap bisa diklik.
+   Bentuk 3D-nya ada di mode LOD 1 dan di splatting. Kalau
+   `data/lod2-tekstur.*` tidak ada sama sekali, `lod2.bin` digambar
+   seperti dulu, lengkap 63 gedung.
 
    Semuanya butuh rasterio, pyshp, pyproj dan Pillow. Masing-masing
    menjelaskan di kepalanya kenapa datanya perlu diolah dulu dan bukan

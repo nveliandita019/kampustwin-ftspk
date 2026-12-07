@@ -18,7 +18,7 @@ import { initPanel } from './panel.js';
 
 const CATATAN_MODE = {
   lod1: 'Blok beratap rata dari tapak LOD0, tinggi diukur dari bentuk 3D LOD2.',
-  lod2: 'Bentuk 3D LOD2. 34 gedung bertekstur foto drone, 29 sisanya warna rata.',
+  lod2: 'Bentuk 3D LOD2 bertekstur foto drone, 34 gedung. Sisanya hanya kotak pembatas.',
   splat: 'Gaussian splatting hasil pemotretan drone FTSPK.',
 };
 
