@@ -75,6 +75,11 @@ const ALFA_KOTAK_SOROT = 1.0;
  */
 const ALFA_ISI_SOROT = 0.1;
 
+/* Seberapa banyak warna sorot dicampurkan ke jala bertekstur. 0,35
+   cukup untuk menandai gedung yang ditunjuk di antara 33 gedung
+   berfoto lain, dan masih menyisakan jendela dan atapnya terbaca. */
+const CAMPUR_SOROT = 0.35;
+
 const VERT_JALA = `
 precision highp float;
 attribute vec3 a_pos;
@@ -106,6 +111,40 @@ void main() {
   float isi   = max(dot(n, normalize(vec3(0.40, 0.55, 0.20))), 0.0);
   vec3 warna = u_warna * (0.42 + 0.52 * utama + 0.16 * isi);
   gl_FragColor = vec4(warna * u_opasitas, u_opasitas);
+}`;
+
+/*
+ * Jala bertekstur foto. Tidak ada normal dan tidak ada pencahayaan di
+ * sini, dan itu disengaja: teksturnya foto udara, jadi bayangan dan
+ * arah cahaya sudah terpanggang di dalam pikselnya. Menyalakan lampu
+ * arah di atasnya berarti menerangi gedung dua kali -- sisi yang di
+ * foto sudah gelap jadi hitam pekat, yang sudah terang jadi hangus.
+ *
+ * u_campur dipakai waktu gedungnya ditunjuk atau terpilih: mencampur
+ * sedikit warna sorot ke dalam fotonya, bukan menggantinya. Mengganti
+ * warnanya akan menghapus satu-satunya hal yang membuat jala ini
+ * berharga.
+ */
+const VERT_TEKSTUR = `
+precision highp float;
+attribute vec3 a_pos;
+attribute vec2 a_uv;
+uniform mat4 u_matrix;
+varying vec2 v_uv;
+void main() {
+  v_uv = a_uv;
+  gl_Position = u_matrix * vec4(a_pos, 1.0);
+}`;
+
+const FRAG_TEKSTUR = `
+precision highp float;
+uniform sampler2D u_atlas;
+uniform vec3 u_warna;
+uniform float u_campur;
+varying vec2 v_uv;
+void main() {
+  vec3 foto = texture2D(u_atlas, v_uv).rgb;
+  gl_FragColor = vec4(mix(foto, u_warna, u_campur), 1.0);
 }`;
 
 const VERT_KOTAK = `
@@ -166,6 +205,19 @@ export class Lod2 {
     this._bufKotak = null;
     this._bufKotakIsi = null;
     this._lok = {};
+
+    /* Jala bertekstur. Melengkapi jala polos, tidak menggantikannya:
+       29 dari 63 gedung tidak punya versi berfoto dan tetap digambar
+       dari lod2.bin. Lihat kepala tools/siapkan-lod2-tekstur.py. */
+    this.metaTekstur = null;
+    this.bertekstur = new Set();   // id gedung yang punya foto
+    this._tekPosisi = null;
+    this._tekUv = null;
+    this._tekGambar = null;
+    this._progTekstur = null;
+    this._bufTekstur = null;
+    this._bufTekUv = null;
+    this._atlas = [];
   }
 
   /**
@@ -196,6 +248,13 @@ export class Lod2 {
 
       this._posisi = this._keMercator(mentah);
       this._normal = this._hitungNormal(this._posisi);
+
+      /* Sebelum _susunKotak(): kotak pembatas gedung yang berfoto
+         diambil dari jala berfotonya, yang tingginya sedikit berbeda
+         dari jala polos. Kalau dibalik urutannya, kotaknya akan
+         memotong atap yang digambar. */
+      await this._muatTekstur();
+
       this._kotakTitik = this._susunKotak();
 
       this._pasangLayer();
@@ -211,6 +270,81 @@ export class Lod2 {
   /* ------------------------------------------------------- geometri -- */
 
   /**
+   * Unduh jala bertekstur foto kalau ada.
+   *
+   * Sengaja tidak menggagalkan siapkan(): berkas ini pelengkap. Yang
+   * tidak punya -- misalnya yang baru clone dan belum menjalankan
+   * tools/siapkan-lod2-tekstur.py -- tetap mendapat mode LOD 2 lengkap
+   * 63 gedung, hanya tanpa foto. Karena itu kegagalan di sini cuma
+   * dicatat, tidak dilempar.
+   *
+   * @returns {Promise<boolean>}
+   */
+  async _muatTekstur() {
+    try {
+      const [resMeta, resBin] = await Promise.all([
+        fetch('data/lod2-tekstur.json'),
+        fetch('data/lod2-tekstur.bin'),
+      ]);
+      if (!resMeta.ok || !resBin.ok) return false;
+
+      const meta = await resMeta.json();
+      const buf = await resBin.arrayBuffer();
+      const n = meta.jumlah_simpul;
+
+      /* Satu berkas, dua susunan berurutan: posisi dulu (3 Uint16 per
+         simpul), lalu koordinat tekstur (2 Uint16). Dua permintaan HTTP
+         untuk data yang selalu dipakai bersama tidak ada untungnya. */
+      const diharap = n * 3 * 2 + n * 2 * 2;
+      if (buf.byteLength !== diharap) {
+        throw new Error(
+          `lod2-tekstur.bin ${buf.byteLength} bait, lod2-tekstur.json menjanjikan ${diharap}`
+        );
+      }
+
+      this._tekPosisi = this._keMercator(new Uint16Array(buf, 0, n * 3), meta);
+
+      const q = new Uint16Array(buf, n * 3 * 2, n * 2);
+      const uv = new Float32Array(n * 2);
+      for (let i = 0; i < q.length; i++) uv[i] = q[i] / 65535;
+      this._tekUv = uv;
+
+      /* Atlasnya ditunggu di sini, bukan diunggah belakangan waktu
+         sudah termuat. Kalau layernya dipasang lebih dulu, gedung
+         berfoto akan tergambar hitam sampai gambarnya datang, dan
+         itu lebih buruk daripada menunggu sebentar. */
+      this._tekGambar = await Promise.all(
+        meta.atlas.map((nama) => muatGambar(`data/${nama}`))
+      );
+
+      /* Baru sesudah semuanya ada: pindahkan kotak pembatas gedung
+         berfoto ke ukuran jala berfotonya. Kalau salah satu atlas
+         gagal diunduh, kotaknya tidak jadi dipindah dan semuanya
+         tetap sepadan dengan jala polos yang digambar. */
+      for (const g of meta.gedung) {
+        const lama = this.gedung.get(g.id);
+        if (!lama) continue;
+        lama.kotak = g.kotak;
+        lama.z0 = g.z0;
+        lama.z1 = g.z1;
+        this.bertekstur.add(g.id);
+      }
+
+      this.metaTekstur = meta;
+      return true;
+    } catch (err) {
+      console.warn('[lod2] jala bertekstur dilewati:', err.message);
+      console.warn('[lod2] jalankan: python tools/siapkan-lod2-tekstur.py');
+      this.metaTekstur = null;
+      this._tekPosisi = null;
+      this._tekUv = null;
+      this._tekGambar = null;
+      this.bertekstur.clear();
+      return false;
+    }
+  }
+
+  /**
    * Uint16 terkuantisasi -> Float32 koordinat Mercator MapLibre.
    *
    * Rumus Mercator-nya ditulis langsung, bukan lewat
@@ -219,19 +353,21 @@ export class Lod2 {
    * sendiri definisi MapLibre apa adanya -- x dari bujur linear, y dari
    * lintang lewat Mercator, keduanya 0..1 untuk seluruh dunia.
    */
-  _keMercator(q) {
-    const { asal, rentang } = this.meta;
-    const n = this.meta.jumlah_simpul;
+  _keMercator(q, meta = this.meta) {
+    const { asal, rentang } = meta;
+    const n = meta.jumlah_simpul;
     const keluar = new Float32Array(n * 3);
 
     /* Satu meter dalam satuan Mercator, diukur di tengah kampus. Dipakai
        untuk sumbu tegak, supaya ruangnya isotropik: setelah ini satu
        meter mendatar dan satu meter tegak sama panjang, dan normal yang
        dihitung di ruang ini benar secara geometri. */
-    const tengah = [asal[0] + rentang[0] / 2, asal[1] + rentang[1] / 2];
-    this._unitPerMeter = maplibregl.MercatorCoordinate
-      .fromLngLat(tengah, 0)
-      .meterInMercatorCoordinateUnits();
+    if (!this._unitPerMeter) {
+      const tengah = [asal[0] + rentang[0] / 2, asal[1] + rentang[1] / 2];
+      this._unitPerMeter = maplibregl.MercatorCoordinate
+        .fromLngLat(tengah, 0)
+        .meterInMercatorCoordinateUnits();
+    }
 
     const SKALA = 1 / 65535;
     for (let i = 0; i < n; i++) {
@@ -365,6 +501,31 @@ export class Lod2 {
            di heap JS kalau dibiarkan menetap sampai halaman ditutup.
            Sudut kotak untuk penanda (i) dan untuk uji klik dihitung
            ulang dari lod2.json, bukan dibaca dari buffer ini. */
+        if (diri._tekPosisi) {
+          diri._progTekstur = program(gl, VERT_TEKSTUR, FRAG_TEKSTUR);
+          Object.assign(diri._lok, {
+            tekPos: gl.getAttribLocation(diri._progTekstur, 'a_pos'),
+            tekUv: gl.getAttribLocation(diri._progTekstur, 'a_uv'),
+            tekMatriks: gl.getUniformLocation(diri._progTekstur, 'u_matrix'),
+            tekAtlas: gl.getUniformLocation(diri._progTekstur, 'u_atlas'),
+            tekWarna: gl.getUniformLocation(diri._progTekstur, 'u_warna'),
+            tekCampur: gl.getUniformLocation(diri._progTekstur, 'u_campur'),
+          });
+
+          diri._bufTekstur = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, diri._bufTekstur);
+          gl.bufferData(gl.ARRAY_BUFFER, diri._tekPosisi, gl.STATIC_DRAW);
+
+          diri._bufTekUv = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, diri._bufTekUv);
+          gl.bufferData(gl.ARRAY_BUFFER, diri._tekUv, gl.STATIC_DRAW);
+
+          diri._atlas = diri._tekGambar.map((im) => buatTekstur(gl, im));
+          diri._tekPosisi = null;
+          diri._tekUv = null;
+          diri._tekGambar = null;
+        }
+
         diri._posisi = null;
         diri._normal = null;
         diri._kotakTitik = null;
@@ -388,6 +549,14 @@ export class Lod2 {
         gl.deleteBuffer(diri._bufNormal);
         gl.deleteBuffer(diri._bufKotak);
         gl.deleteBuffer(diri._bufKotakIsi);
+        if (diri._progTekstur) {
+          gl.deleteProgram(diri._progTekstur);
+          gl.deleteBuffer(diri._bufTekstur);
+          gl.deleteBuffer(diri._bufTekUv);
+          for (const t of diri._atlas) gl.deleteTexture(t);
+          diri._atlas = [];
+          diri._progTekstur = null;
+        }
         diri._progJala = null;
         diri._progKotak = null;
       },
@@ -430,7 +599,10 @@ export class Lod2 {
 
   _gambar(gl) {
     if (!gl || !this._matriks) return;
-    if (this._jalaTampil) this._gambarJala(gl);
+    if (this._jalaTampil) {
+      this._gambarJala(gl);
+      this._gambarTekstur(gl);
+    }
     if (this._kotakTampil) this._gambarKotak(gl);
   }
 
@@ -460,8 +632,57 @@ export class Lod2 {
     for (const id of this._urutanKotak) {
       const g = this.gedung.get(id);
       if (!g.jumlah) continue;
+      /* Yang punya foto digambar _gambarTekstur(). Menggambar keduanya
+         berarti dua permukaan berimpit di kedalaman yang nyaris sama,
+         dan hasilnya z-fighting: bercak foto dan bercak biru berkedip
+         bergantian tiap kali kamera bergeser sedikit. */
+      if (this.bertekstur.has(id)) continue;
       gl.uniform3fv(lok.jalaWarna, this._warna(id));
       gl.drawArrays(gl.TRIANGLES, g.mulai, g.jumlah);
+    }
+  }
+
+  /**
+   * Jala berfoto, satu drawArrays per (gedung, atlas).
+   *
+   * Enam puluh rentang untuk 34 gedung, karena satu gedung bisa memakai
+   * kedua atlas. Enam puluh panggilan gambar per bingkai tidak terukur
+   * di samping splat, jadi tidak ada gunanya menggabungkannya dan
+   * kehilangan kemampuan menyorot satu gedung.
+   */
+  _gambarTekstur(gl) {
+    if (!this._progTekstur || !this.metaTekstur) return;
+    const lok = this._lok;
+
+    gl.useProgram(this._progTekstur);
+    gl.uniformMatrix4fv(lok.tekMatriks, false, this._matriks);
+    gl.uniform1i(lok.tekAtlas, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this._bufTekstur);
+    gl.enableVertexAttribArray(lok.tekPos);
+    gl.vertexAttribPointer(lok.tekPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this._bufTekUv);
+    gl.enableVertexAttribArray(lok.tekUv);
+    gl.vertexAttribPointer(lok.tekUv, 2, gl.FLOAT, false, 0, 0);
+
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.activeTexture(gl.TEXTURE0);
+
+    let terpasang = -1;
+    for (const b of this.metaTekstur.bagian) {
+      if (b.atlas !== terpasang) {
+        gl.bindTexture(gl.TEXTURE_2D, this._atlas[b.atlas]);
+        terpasang = b.atlas;
+      }
+      const disorot = b.id === this._pilih || b.id === this._sorot;
+      gl.uniform3fv(lok.tekWarna, this._warna(b.id));
+      gl.uniform1f(lok.tekCampur, disorot ? CAMPUR_SOROT : 0.0);
+      gl.drawArrays(gl.TRIANGLES, b.mulai, b.jumlah);
     }
   }
 
@@ -699,4 +920,51 @@ function shader(gl, jenis, sumber) {
     throw new Error(gl.getShaderInfoLog(s) || 'shader gagal dikompilasi');
   }
   return s;
+}
+
+/** Unduh satu gambar, selesai waktu piksel-nya siap dipakai GPU. */
+function muatGambar(url) {
+  return new Promise((selesai, gagal) => {
+    const im = new Image();
+    im.onload = () => selesai(im);
+    im.onerror = () => gagal(new Error(`${url} gagal diunduh`));
+    im.src = url;
+  });
+}
+
+/**
+ * Unggah satu atlas ke GPU.
+ *
+ * UNPACK_FLIP_Y disetel tegas, tidak dibiarkan apa adanya: MapLibre
+ * menyalakannya untuk teksturnya sendiri, dan nilainya menetap pada
+ * konteks. Tanpa baris itu, atlas ini kadang terbalik tegak tergantung
+ * tekstur mana yang kebetulan diunggah MapLibre terakhir -- bug yang
+ * muncul-hilang dan nyaris mustahil dilacak.
+ *
+ * Mipmap hanya kalau konteksnya WebGL2. Atlasnya 4096x4014 dan
+ * 4096x3110, bukan pangkat dua, dan WebGL1 menolak mipmap untuk ukuran
+ * begitu (teksturnya jadi hitam, tanpa pesan). WebGL2 tidak punya batas
+ * itu. Tanpa mipmap gambarnya tetap benar, hanya berkerlip waktu peta
+ * dizoom keluar -- dan MapLibre 4 memang meminta WebGL2 lebih dulu,
+ * jadi jalur tanpa mipmap praktis tidak pernah terpakai.
+ */
+function buatTekstur(gl, gambar) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gambar);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  const webgl2 = typeof WebGL2RenderingContext !== 'undefined'
+    && gl instanceof WebGL2RenderingContext;
+  if (webgl2) {
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  } else {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  }
+  return t;
 }

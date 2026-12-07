@@ -66,6 +66,7 @@ data/splat/         ftspk-penuh.sog, kualitas penuh, ikut repo
 data/gedung.geojson 63 tapak + tinggi, hasil tools/siapkan-gedung.py
 data/lod2.bin       jala segitiga LOD2, Uint16 terkuantisasi, 319 KB
 data/lod2.json      kotak pembatas 3D + indeks tiap gedung di lod2.bin
+data/lod2-tekstur.* jala berfoto 34 gedung + dua atlas WebP, 3,6 MB
 data/gedung-info.json nama, departemen dan foto gedung -- DIISI TANGAN
 data/dtm.png        elevasi tanah sebagai tekstur, untuk simulasi banjir
 Perlogoan/          logo ITS dan Teknik Geomatika
@@ -88,7 +89,7 @@ models/             model glTF, kalau nanti ada LOD 2 dan 3
 | `js/splat.js` | pembungkus maplibre-gl-splat |
 | `js/layers.js` | layer WMTS, WMS dan WFS dari GeoServer |
 | `js/buildings.js` | tiga tingkat detail, pilihan gedung, animasi kebakaran |
-| `js/lod2.js` | jala segitiga LOD2 dan kotak pembatas 3D, WebGL sendiri |
+| `js/lod2.js` | jala segitiga LOD2 (polos dan bertekstur foto) dan kotak pembatas 3D, WebGL sendiri |
 | `js/infogedung.js` | nomor gedung, penanda (i), pop-up info dan foto |
 | `js/banjir.js` | permukaan air WebGL, bentuk genangannya dihitung dari DTM di shader |
 | `js/panel.js` | wiring panel kontrol |
@@ -115,6 +116,7 @@ sudah ikut repo:
 | Orthofoto kampus | `data/tile/`, tile statis zoom 15-20 |
 | LOD 1 | `data/gedung.geojson` |
 | LOD 2 | `data/lod2.bin` + `data/lod2.json` |
+| Tekstur foto 34 gedung | `data/lod2-tekstur.bin` + dua atlas `.webp` |
 | Gaussian splatting | `data/splat/ftspk-penuh.sog` |
 | Simulasi banjir | `data/dtm.png` |
 | Nomor dan info gedung | `data/gedung-info.json` |
@@ -153,6 +155,7 @@ atau shapefile LOD yang diperbarui.
        python -X utf8 tools/siapkan-ortho.py    # orthofoto siap sajian
        python -X utf8 tools/siapkan-gedung.py   # data/gedung.geojson
        python -X utf8 tools/siapkan-lod2.py     # data/lod2.bin + gedung-info.json
+       python -X utf8 tools/siapkan-lod2-tekstur.py   # data/lod2-tekstur.*
        python -X utf8 tools/siapkan-dtm.py      # data/dtm.png + dtm.json
        python -X utf8 tools/panggang-tile.py    # data/tile/
 
@@ -163,6 +166,14 @@ atau shapefile LOD yang diperbarui.
 
    `siapkan-lod2.py` juga membuat `data/gedung-info.json` kalau belum
    ada, dan tidak pernah menimpa isian yang sudah ada di situ.
+
+   `siapkan-lod2-tekstur.py` butuh model bertekstur (OBJ + dua atlas
+   JPEG, 24 MB) yang tidak ikut repo. Minta lewat drive kelompok,
+   lalu sebutkan foldernya dengan `--sumber`. Ia membaca
+   `data/gedung.geojson`, jadi `siapkan-gedung.py` harus lebih dulu.
+   Liputannya 34 dari 63 gedung; 29 sisanya tetap digambar polos
+   dari `lod2.bin`, dan itu memang disengaja -- memakai model
+   bertekstur sendirian akan melenyapkan 29 gedung dari mode LOD 2.
 
    Semuanya butuh rasterio, pyshp, pyproj dan Pillow. Masing-masing
    menjelaskan di kepalanya kenapa datanya perlu diolah dulu dan bukan

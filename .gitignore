@@ -13,6 +13,11 @@ Thumbs.db
 # isi data/ lainnya dibuat ulang: tanpa shapefile-nya, siapa pun yang
 # clone tidak bisa menjalankan satu pun skrip di tools/.
 #
+# Begitu juga data/lod2-tekstur-*.webp (3,5 MB, dua atlas foto gedung):
+# sumbernya dua JPEG 8192 piksel berjumlah 22,5 MB yang TIDAK ikut repo,
+# dan yang di sini sudah separuh ukuran. Tanpa keduanya mode LOD 2
+# tetap jalan, hanya tanpa foto.
+#
 # Begitu juga data/tile (2,9 MB, 333 berkas .webp): itu orthofoto yang
 # sudah dipotong jadi tile XYZ, dan justru itulah yang membuat halaman
 # peta lengkap tanpa GeoServer di komputer siapa pun. Jangan dibuang
