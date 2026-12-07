@@ -197,6 +197,11 @@ export class Lod2 {
     this._pilih = null;
 
     this._matriks = null;
+    /* Matriks yang sama, sudah digeser ke asal lokal. Ini yang dipakai
+       menggambar dan memproyeksikan; _matriks mentahnya disimpan hanya
+       sebagai bahan untuk menghitungnya tiap bingkai. */
+    this._matriksLokal = null;
+    this._asalMerc = null;
     this._gl = null;
     this._progJala = null;
     this._progKotak = null;
@@ -358,28 +363,69 @@ export class Lod2 {
     const n = meta.jumlah_simpul;
     const keluar = new Float32Array(n * 3);
 
-    /* Satu meter dalam satuan Mercator, diukur di tengah kampus. Dipakai
-       untuk sumbu tegak, supaya ruangnya isotropik: setelah ini satu
-       meter mendatar dan satu meter tegak sama panjang, dan normal yang
-       dihitung di ruang ini benar secara geometri. */
-    if (!this._unitPerMeter) {
-      const tengah = [asal[0] + rentang[0] / 2, asal[1] + rentang[1] / 2];
-      this._unitPerMeter = maplibregl.MercatorCoordinate
-        .fromLngLat(tengah, 0)
-        .meterInMercatorCoordinateUnits();
-    }
+    const [ax, ay] = this._asalLokal();
 
     const SKALA = 1 / 65535;
     for (let i = 0; i < n; i++) {
       const lon = asal[0] + q[i * 3] * SKALA * rentang[0];
       const lat = asal[1] + q[i * 3 + 1] * SKALA * rentang[1];
       const z = asal[2] + q[i * 3 + 2] * SKALA * rentang[2];
-      keluar[i * 3] = (180 + lon) / 360;
+      keluar[i * 3] = (180 + lon) / 360 - ax;
       keluar[i * 3 + 1] =
-        (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360;
+        (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360
+        - ay;
       keluar[i * 3 + 2] = z * this._unitPerMeter;
     }
     return keluar;
+  }
+
+  /**
+   * Asal lokal: satu titik Mercator di tengah kampus, presisi ganda,
+   * dihitung sekali dan dipakai semua buffer di kelas ini.
+   *
+   * INI YANG MEMBUAT MODELNYA TIDAK RUSAK, dan alasannya aritmetika,
+   * bukan selera. Koordinat Mercator MapLibre berjalan 0..1 untuk
+   * seluruh dunia, jadi di FTSPK nilainya x = 0,8133 dan y = 0,5203.
+   * Buffer WebGL berisi Float32, yang mantissanya 24 bit; satu langkah
+   * terkecil di sekitar 0,81 karena itu 2^-24 = 5,96e-08 satuan, dan
+   * satu satuan Mercator di lintang ini 39,8 juta meter. Satu langkah
+   * terkecil = 2,369 m di tanah.
+   *
+   * Akibatnya, ditulis mutlak, ke-16.773 simpul jala bertekstur hanya
+   * menempati 175 nilai x yang berbeda: seluruh model dipaksa berdiri
+   * di kisi 2,369 m. Terukur, tiap simpul bergeser sampai 1,658 m
+   * (rata-rata 0,921 m) dari tempatnya. Dinding yang seharusnya rata
+   * jadi bergerigi, segitiga yang tipis runtuh jadi serpih, dan
+   * teksturnya terentang di atas serpih itu. Serpih mana yang menang
+   * uji kedalaman berubah menurut sudut pandang, jadi rupa rusaknya
+   * ikut berubah tiap kali kamera diorbit -- itulah "glitch saat
+   * diorbit" yang terlihat di layar.
+   *
+   * Digeser ke asal ini lebih dulu, simpulnya tinggal berkisar 1,2e-05
+   * satuan, dan di sana langkah terkecil Float32 adalah 1e-12 satuan.
+   * Galat terbesar jadi 0,024 mm. Pergeserannya dikembalikan di
+   * matriks, dalam presisi ganda, lihat geserMatriks().
+   *
+   * LOD 1 tidak pernah kena ini karena ia fill-extrusion milik
+   * MapLibre, yang menggambar dari koordinat lokal per tile dengan
+   * matriks per tile -- persis gagasan yang sama, hanya sudah
+   * dikerjakan MapLibre di dalam.
+   *
+   * _unitPerMeter dihitung di sini juga, dari titik yang sama: satu
+   * meter dalam satuan Mercator, dipakai untuk sumbu tegak supaya
+   * ruangnya isotropik. Setelah itu satu meter mendatar dan satu meter
+   * tegak sama panjang, dan normal yang dihitung di ruang ini benar
+   * secara geometri.
+   */
+  _asalLokal() {
+    if (!this._asalMerc) {
+      const { asal, rentang } = this.meta;
+      const tengah = [asal[0] + rentang[0] / 2, asal[1] + rentang[1] / 2];
+      const m = maplibregl.MercatorCoordinate.fromLngLat(tengah, 0);
+      this._asalMerc = [m.x, m.y];
+      this._unitPerMeter = m.meterInMercatorCoordinateUnits();
+    }
+    return this._asalMerc;
   }
 
   /** Normal bidang per segitiga, disalin ke ketiga simpulnya. */
@@ -448,10 +494,20 @@ export class Lod2 {
     return garis;
   }
 
-  /** Satu titik bujur/lintang/meter -> Mercator. */
+  /**
+   * Satu titik bujur/lintang/meter -> Mercator, relatif asal lokal.
+   *
+   * Lokal, bukan mutlak, supaya seluruh berkas ini memakai satu ruang
+   * koordinat saja: buffer kotak pembatas, buffer jala, dan proyeksi
+   * yang dihitung di JS semuanya di ruang yang sama, dan semuanya
+   * dipasangkan dengan _matriksLokal. Mencampur keduanya akan
+   * menggeser kotak pembatas 0,8 m dari gedungnya tanpa pesan galat
+   * apa pun.
+   */
   _titik(lon, lat, meter) {
+    const [ax, ay] = this._asalLokal();
     const m = maplibregl.MercatorCoordinate.fromLngLat([lon, lat], 0);
-    return [m.x, m.y, meter * this._unitPerMeter];
+    return [m.x - ax, m.y - ay, meter * this._unitPerMeter];
   }
 
   /* ---------------------------------------------------------- layer -- */
@@ -538,6 +594,15 @@ export class Lod2 {
            lintasan sesudah splat memerlukannya, dan di sana MapLibre
            tidak memberikan apa-apa. Penanda (i) juga membacanya. */
         diri._matriks = args?.defaultProjectionData?.mainMatrix || args;
+        /* MapLibre memberikan matriksnya sebagai Array JS biasa, jadi
+           isinya presisi ganda penuh (diperiksa saat runtime: bukan
+           Float32Array). Pergeseran ke asal lokal karena itu bisa
+           dilipat ke dalamnya tanpa kehilangan apa pun; yang hilang
+           cuma satu pembulatan Float32 waktu diunggah sebagai uniform,
+           dan itu menggeser semuanya sama rata, bukan per simpul. */
+        diri._matriksLokal = diri.meta
+          ? geserMatriks(diri._matriks, ...diri._asalLokal(), 0)
+          : null;
         if (diri._diAtasSplat) return;
         diri._gambar(gl);
       },
@@ -589,7 +654,7 @@ export class Lod2 {
     if (this._pascaTerpasang) return;
     this._pascaTerpasang = true;
     this.map.on('render', () => {
-      if (!this._diAtasSplat || !this._progJala || !this._matriks) return;
+      if (!this._diAtasSplat || !this._progJala || !this._matriksLokal) return;
       this._gambar(this._gl);
       this.map.painter?.context?.setDirty?.();
     });
@@ -598,7 +663,7 @@ export class Lod2 {
   /* -------------------------------------------------------- menggambar -- */
 
   _gambar(gl) {
-    if (!gl || !this._matriks) return;
+    if (!gl || !this._matriksLokal) return;
     if (this._jalaTampil) {
       this._gambarJala(gl);
       this._gambarTekstur(gl);
@@ -631,7 +696,7 @@ export class Lod2 {
     if (this.metaTekstur) return;
     const lok = this._lok;
     gl.useProgram(this._progJala);
-    gl.uniformMatrix4fv(lok.jalaMatriks, false, this._matriks);
+    gl.uniformMatrix4fv(lok.jalaMatriks, false, this._matriksLokal);
     gl.uniform1f(lok.jalaOpasitas, 1.0);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this._bufJala);
@@ -672,7 +737,7 @@ export class Lod2 {
     const lok = this._lok;
 
     gl.useProgram(this._progTekstur);
-    gl.uniformMatrix4fv(lok.tekMatriks, false, this._matriks);
+    gl.uniformMatrix4fv(lok.tekMatriks, false, this._matriksLokal);
     gl.uniform1i(lok.tekAtlas, 0);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this._bufTekstur);
@@ -712,7 +777,7 @@ export class Lod2 {
   _gambarKotak(gl) {
     const lok = this._lok;
     gl.useProgram(this._progKotak);
-    gl.uniformMatrix4fv(lok.kotakMatriks, false, this._matriks);
+    gl.uniformMatrix4fv(lok.kotakMatriks, false, this._matriksLokal);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -804,7 +869,7 @@ export class Lod2 {
    */
   proyeksiPuncak(id, naik = 2) {
     const g = this.gedung.get(id);
-    const m = this._matriks;
+    const m = this._matriksLokal;
     if (!g || !m) return null;
 
     const lon = (g.kotak[0] + g.kotak[2]) / 2;
@@ -841,7 +906,7 @@ export class Lod2 {
    */
   _sudutLayar(id) {
     const g = this.gedung.get(id);
-    const m = this._matriks;
+    const m = this._matriksLokal;
     if (!g || !m) return null;
 
     const kanvas = this.map.getCanvas();
@@ -984,4 +1049,29 @@ function buatTekstur(gl, gambar) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }
   return t;
+}
+
+/**
+ * m yang digeser: hasilnya memetakan koordinat yang dihitung relatif
+ * terhadap (tx, ty, tz) persis seperti m memetakan koordinat mutlak.
+ *
+ * Matriks WebGL tersimpan per kolom, jadi tiga kolom pertama -- bagian
+ * putar dan skalanya -- disalin apa adanya, dan hanya kolom keempat
+ * (terjemahannya) yang dihitung ulang: kolom itu jadi tempat asal
+ * lokalnya dipetakan. Perkaliannya dalam angka JS biasa, yaitu presisi
+ * ganda, dan itu memang perlu: suku-sukunya berukuran 1e+08 sementara
+ * hasilnya harus benar sampai 1e-07, dan hanya 53 bit mantissa yang
+ * sanggup menanggung pengurangan sebesar itu.
+ */
+function geserMatriks(m, tx, ty, tz) {
+  const o = [
+    m[0], m[1], m[2], m[3],
+    m[4], m[5], m[6], m[7],
+    m[8], m[9], m[10], m[11],
+    0, 0, 0, 0,
+  ];
+  for (let r = 0; r < 4; r++) {
+    o[12 + r] = m[r] * tx + m[4 + r] * ty + m[8 + r] * tz + m[12 + r];
+  }
+  return o;
 }
