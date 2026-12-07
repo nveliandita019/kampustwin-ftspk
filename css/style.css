@@ -19,6 +19,14 @@
   /* Merek dan aksi */
   --its-blue: var(--biru);
   --accent: var(--biru);
+
+  /* Gedung yang ditunjuk kursor dan gedung yang terpilih. Nilainya
+     kembar dengan WARNA_SOROT/WARNA_PILIH di js/lod2.js dan dengan
+     SOROT_LOD1/PILIH_LOD1 di js/buildings.js -- keduanya dipakai di
+     dalam WebGL dan di ekspresi MapLibre, yang tidak bisa membaca
+     custom property CSS. Kalau salah satu diubah, ubah ketiganya. */
+  --sorot: #ffd166;
+  --pilih: #ffb240;
   --accent-soft: rgba(0, 103, 174, 0.1);
   --accent-line: rgba(0, 103, 174, 0.4);
 
